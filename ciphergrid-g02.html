@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CipherGrid G02</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:#080d19;
+  color:#e7efff;
+  font-family:Arial,sans-serif;
+}
+header{
+  padding:18px;
+  background:#101b30;
+  border-bottom:1px solid #304763;
+}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:0 0 14px}
+.subtitle{color:#8db9e8;font-size:13px}
+main{padding:14px;max-width:1100px;margin:auto}
+.panel{
+  background:#111e33;
+  border:1px solid #304763;
+  border-radius:12px;
+  padding:14px;
+  margin-bottom:14px;
+}
+.buttons{display:flex;gap:8px;flex-wrap:wrap}
+button,select{
+  background:#173e63;
+  border:1px solid #4a80aa;
+  border-radius:8px;
+  color:white;
+  padding:11px 15px;
+  font-weight:bold;
+  cursor:pointer;
+}
+select{width:100%}
+canvas{
+  display:block;
+  width:100%;
+  height:auto;
+  background:#081320;
+  border-radius:10px;
+}
+.control{margin-bottom:16px}
+label{
+  display:flex;
+  justify-content:space-between;
+  margin-bottom:8px;
+}
+input[type=range]{
+  width:100%;
+  accent-color:#62c4ff;
+}
+pre{
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  line-height:1.7;
+  color:#b9e3ff;
+  font-size:13px;
+}
+.note{color:#a6b8d0;font-size:12px;line-height:1.6}
+.status{color:#75e5b1;font-size:13px}
+.badge{
+  display:inline-block;
+  padding:6px 10px;
+  background:#123d35;
+  color:#75e5b1;
+  border-radius:6px;
+  font-size:12px;
+  margin-top:10px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>CipherGrid G02</h1>
+<div class="subtitle">
+Hexagonal Lattice Intelligence Laboratory
+</div>
+<div class="badge">VERSION 0.1.0</div>
+</header>
+
+<main>
+
+<section class="panel">
+<h2>Formation Controls</h2>
+<div class="buttons">
+<button id="original">ORIGINAL</button>
+<button id="packing">CLOSE PACKING</button>
+<button id="expansion">EXPANSION</button>
+<button id="compression">COMPRESSION</button>
+<button id="network">Contact Network: OFF</button>
+<button id="reset">RESET</button>
+</div>
+</section>
+
+<section class="panel">
+<h2>Hexagonal Geometry</h2>
+<canvas id="geometry" width="700" height="700"></canvas>
+<p class="note">
+Explore hexagonal circle arrangements,
+contact networks and spatial relationships.
+</p>
+</section>
+
+<section class="panel">
+<h2>Live Mathematical Parameters</h2>
+<div id="controls"></div>
+</section>
+
+<section class="panel">
+<h2>Core Registry</h2>
+<pre id="core"></pre>
+</section>
+
+<section class="panel">
+<h2>Object Inspector</h2>
+<select id="objectSelect"></select>
+<pre id="inspector"></pre>
+</section>
+
+<section class="panel">
+<h2>Formula Monitor</h2>
+<pre id="formula"></pre>
+</section>
+
+<section class="panel">
+<h2>Relationship Intelligence</h2>
+<pre id="relationships"></pre>
+</section>
+
+<section class="panel">
+<h2>Neighbor and Boundary Analysis</h2>
+<pre id="neighbors"></pre>
+</section>
+
+<section class="panel">
+<h2>Connectivity Analysis</h2>
+<pre id="connectivity"></pre>
+</section>
+
+<section class="panel">
+<h2>Packing Density Analysis</h2>
+<pre id="density"></pre>
+</section>
+
+<section class="panel">
+<h2>Symmetry Verification</h2>
+<pre id="symmetry"></pre>
+</section>
+
+<section class="panel">
+<h2>Transformation Monitor</h2>
+<pre id="transformation"></pre>
+</section>
+
+<section class="panel">
+<h2>Discovery Intelligence</h2>
+<pre id="discovery"></pre>
+</section>
+
+<section class="panel">
+<h2>Research Memory</h2>
+<div class="buttons">
+<button id="save">SAVE EXPERIMENT</button>
+<button id="export">EXPORT JSON</button>
+<button id="clear">CLEAR MEMORY</button>
+</div>
+<pre id="memory"></pre>
+</section>
+
+<section class="panel">
+<h2>Material and Physical Framework</h2>
+<pre>
+Material: Unassigned
+Physical influence: Unassigned
+Electronic driver: Unassigned
+Physical simulation: Not implemented
+Experimental validation: Required
+</pre>
+</section>
+
+<section class="panel">
+<h2>Research Status</h2>
+<div class="status" id="status">
+Initializing G02...
+</div>
+</section>
+
+</main>
+
+<script>
+"use strict";
+
+window.addEventListener("error",event=>{
+  document.getElementById("status").textContent=
+    "Engine error: "+event.message+
+    " | Line: "+event.lineno;
+});
+
+const $=id=>document.getElementById(id);
+
+const canvas=$("geometry");
+const ctx=canvas.getContext("2d");
+
+const EPSILON=1e-9;
+
+const original={
+  rings:3,
+  spacing:1.00,
+  radius:0.50,
+  rotation:0
+};
+
+let p={...original};
+let previous={...original};
+let previousCounts=null;
+let objects=[];
+let pairs=[];
+let counts={};
+let latticeNeighbors=[];
+let contacts=[];
+let networkVisible=false;
+let memory=[];
+
+const core={
+  id:"G02-CORE-001",
+  x:0,
+  y:0,
+  z:0
+};
+
+const types=[
+  "Coincident",
+  "Intersection",
+  "External Tangency",
+  "Internal Tangency",
+  "Containment",
+  "Separation"
+];
+
+const specs=[
+  ["rings","Lattice Rings",1,8,1],
+  ["spacing","Center Spacing",0.20,2,0.01],
+  ["radius","Circle Radius",0.05,1,0.01],
+  ["rotation","Rotation (degrees)",0,360,1]
+];
+
+// ========================================
+// 01. PARAMETER CONTROLS
+// ========================================
+
+for(const [key,name,min,max,step] of specs){
+
+  const div=document.createElement("div");
+
+  div.className="control";
+
+  div.innerHTML=`
+  <label>
+    <span>${name}</span>
+    <strong id="value-${key}"></strong>
+  </label>
+  <input type="range"
+    id="slider-${key}"
+    min="${min}"
+    max="${max}"
+    step="${step}">
+  `;
+
+  $("controls").appendChild(div);
+
+  div.querySelector("input").oninput=e=>{
+
+    previous={...p};
+
+    p[key]=Number(e.target.value);
+
+    update("Manual parameter adjustment");
+  };
+}
+
+function syncControls(){
+
+  for(const [key] of specs){
+
+    $("slider-"+key).value=p[key];
+
+    $("value-"+key).textContent=
+      key==="rings"||key==="rotation"
+      ?p[key].toFixed(0)
+      :p[key].toFixed(2);
+  }
+}
+
+// ========================================
+// 02. HEXAGONAL OBJECT GENERATOR
+// ========================================
+
+function generateObjects(){
+
+  const list=[];
+
+  const angle=p.rotation*Math.PI/180;
+  const cos=Math.cos(angle);
+  const sin=Math.sin(angle);
+
+  for(let q=-p.rings;q<=p.rings;q++){
+
+    for(let r=-p.rings;r<=p.rings;r++){
+
+      const s=-q-r;
+
+      const ring=Math.max(
+        Math.abs(q),
+        Math.abs(r),
+        Math.abs(s)
+      );
+
+      if(ring>p.rings)continue;
+
+      const x=p.spacing*(q+r/2);
+
+      const y=p.spacing*Math.sqrt(3)*r/2;
+
+      list.push({
+        id:`G02-Q${q}-R${r}`,
+        coreId:core.id,
+        type:"Circle",
+        q:q,
+        r:r,
+        s:s,
+        ring:ring,
+        x:x*cos-y*sin,
+        y:x*sin+y*cos,
+        z:0,
+        radius:p.radius,
+        boundary:ring===p.rings,
+        material:null,
+        physicalInfluence:null,
+        electronicDriver:null
+      });
+    }
+  }
+
+  return list;
+}
+
+// ========================================
+// 03. RELATIONSHIP CLASSIFICATION
+// ========================================
+
+function classify(A,B){
+
+  const D=Math.hypot(A.x-B.x,A.y-B.y);
+
+  const sum=A.radius+B.radius;
+
+  const difference=Math.abs(A.radius-B.radius);
+
+  const tolerance=EPSILON*Math.max(
+    1,D,A.radius,B.radius
+  );
+
+  let type;
+
+  if(D<=tolerance && difference<=tolerance){
+
+    type="Coincident";
+
+  }else if(D>sum+tolerance){
+
+    type="Separation";
+
+  }else if(Math.abs(D-sum)<=tolerance){
+
+    type="External Tangency";
+
+  }else if(Math.abs(D-difference)<=tolerance){
+
+    type="Internal Tangency";
+
+  }else if(D<difference-tolerance){
+
+    type="Containment";
+
+  }else{
+
+    type="Intersection";
+  }
+
+  return {
+    objectA:A.id,
+    objectB:B.id,
+    distance:D,
+    type:type
+  };
+}
+
+// ========================================
+// 04. RELATIONSHIP AND NEIGHBOR ENGINE
+// ========================================
+
+function analyze(){
+
+  pairs=[];
+  contacts=[];
+  latticeNeighbors=[];
+
+  counts=Object.fromEntries(
+    types.map(type=>[type,0])
+  );
+
+  for(let i=0;i<objects.length;i++){
+
+    for(let j=i+1;j<objects.length;j++){
+
+      const A=objects[i];
+      const B=objects[j];
+
+      const relationship=classify(A,B);
+
+      pairs.push(relationship);
+
+      counts[relationship.type]++;
+
+      const latticeDistance=Math.max(
+        Math.abs(A.q-B.q),
+        Math.abs(A.r-B.r),
+        Math.abs(A.s-B.s)
+      );
+
+      if(latticeDistance===1){
+
+        latticeNeighbors.push({
+          a:A.id,
+          b:B.id
+        });
+      }
+
+      if(relationship.type==="External Tangency"){
+
+        contacts.push({
+          a:A.id,
+          b:B.id
+        });
+      }
+    }
+  }
+}
+
+// ========================================
+// 05. CONTACT CONNECTIVITY
+// ========================================
+
+function analyzeConnectivity(){
+
+  const graph=new Map(
+    objects.map(o=>[o.id,[]])
+  );
+
+  for(const edge of contacts){
+
+    graph.get(edge.a).push(edge.b);
+
+    graph.get(edge.b).push(edge.a);
+  }
+
+  const visited=new Set();
+
+  let components=0;
+  let largest=0;
+
+  for(const object of objects){
+
+    if(visited.has(object.id))continue;
+
+    components++;
+
+    const stack=[object.id];
+
+    visited.add(object.id);
+
+    let size=0;
+
+    while(stack.length){
+
+      const id=stack.pop();
+
+      size++;
+
+      for(const neighbor of graph.get(id)){
+
+        if(!visited.has(neighbor)){
+
+          visited.add(neighbor);
+
+          stack.push(neighbor);
+        }
+      }
+    }
+
+    largest=Math.max(largest,size);
+  }
+
+  return {
+    components:components,
+    largest:largest,
+    isolated:objects.filter(
+      o=>graph.get(o.id).length===0
+    ).length
+  };
+}
+
+// ========================================
+// 06. SYMMETRY VERIFICATION
+// ========================================
+
+function verifySymmetry(){
+
+  const registry=new Map(
+    objects.map(o=>[`${o.q},${o.r}`,o])
+  );
+
+  const cos=0.5;
+  const sin=Math.sqrt(3)/2;
+
+  let matches=0;
+  let maximumError=0;
+
+  for(const object of objects){
+
+    const target=registry.get(
+      `${-object.r},${object.q+object.r}`
+    );
+
+    if(!target)continue;
+
+    const x=object.x*cos-object.y*sin;
+
+    const y=object.x*sin+object.y*cos;
+
+    const error=Math.max(
+      Math.hypot(x-target.x,y-target.y),
+      Math.abs(object.radius-target.radius)
+    );
+
+    maximumError=Math.max(maximumError,error);
+
+    if(error<=EPSILON*Math.max(
+      1,Math.hypot(object.x,object.y)
+    )){
+      matches++;
+    }
+  }
+
+  return {
+    matches:matches,
+    maximumError:maximumError,
+    verified:matches===objects.length
+  };
+}
+
+// ========================================
+// 07. VISUALIZATION ENGINE
+// ========================================
+
+function draw(){
+
+  const w=canvas.width;
+  const h=canvas.height;
+
+  const cx=w/2;
+  const cy=h/2;
+
+  ctx.fillStyle="#081320";
+  ctx.fillRect(0,0,w,h);
+
+  let extent=0.5;
+
+  for(const object of objects){
+
+    extent=Math.max(
+      extent,
+      Math.hypot(object.x,object.y)+object.radius
+    );
+  }
+
+  const scale=w*0.43/extent;
+
+  ctx.strokeStyle="#1b344a";
+  ctx.lineWidth=1;
+
+  for(let i=0;i<=w;i+=35){
+
+    ctx.beginPath();
+    ctx.moveTo(i,0);
+    ctx.lineTo(i,h);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(0,i);
+    ctx.lineTo(w,i);
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle="#507d9d";
+
+  ctx.beginPath();
+  ctx.moveTo(0,cy);
+  ctx.lineTo(w,cy);
+  ctx.moveTo(cx,0);
+  ctx.lineTo(cx,h);
+  ctx.stroke();
+
+  if(networkVisible){
+
+    const registry=new Map(
+      objects.map(o=>[o.id,o])
+    );
+
+    ctx.strokeStyle="#75e5b1";
+    ctx.lineWidth=2;
+
+    for(const edge of contacts){
+
+      const A=registry.get(edge.a);
+      const B=registry.get(edge.b);
+
+      ctx.beginPath();
+
+      ctx.moveTo(
+        cx+A.x*scale,
+        cy-A.y*scale
+      );
+
+      ctx.lineTo(
+        cx+B.x*scale,
+        cy-B.y*scale
+      );
+
+      ctx.stroke();
+    }
+  }
+
+  const selected=$("objectSelect").value;
+
+  for(const object of objects){
+
+    ctx.beginPath();
+
+    ctx.arc(
+      cx+object.x*scale,
+      cy-object.y*scale,
+      object.radius*scale,
+      0,Math.PI*2
+    );
+
+    ctx.strokeStyle=
+      object.id===selected
+      ?"#ffffff"
+      :object.boundary
+      ?"#e8b96a"
+      :`hsl(${185+object.ring*12},85%,65%)`;
+
+    ctx.lineWidth=
+      object.id===selected?3:2;
+
+    ctx.stroke();
+  }
+
+  ctx.beginPath();
+  ctx.arc(cx,cy,5,0,Math.PI*2);
+  ctx.fillStyle="#ffffff";
+  ctx.fill();
+
+  ctx.font="15px Arial";
+  ctx.fillText("CORE",cx+10,cy-10);
+}
+
+// ========================================
+// 08. OBJECT INSPECTOR
+// ========================================
+
+function syncSelector(){
+
+  const select=$("objectSelect");
+
+  const old=select.value;
+
+  select.innerHTML="";
+
+  for(const object of objects){
+
+    const option=document.createElement("option");
+
+    option.value=object.id;
+    option.textContent=object.id;
+
+    select.appendChild(option);
+  }
+
+  select.value=objects.some(o=>o.id===old)
+    ?old
+    :"G02-Q0-R0";
+}
+
+function inspect(){
+
+  const id=$("objectSelect").value;
+
+  const object=objects.find(o=>o.id===id);
+
+  if(!object)return;
+
+  const related=pairs.filter(pair=>
+    pair.objectA===id||pair.objectB===id
+  );
+
+  const neighbors=latticeNeighbors
+    .filter(edge=>edge.a===id||edge.b===id)
+    .map(edge=>edge.a===id?edge.b:edge.a);
+
+  const contactIds=contacts
+    .filter(edge=>edge.a===id||edge.b===id)
+    .map(edge=>edge.a===id?edge.b:edge.a);
+
+  const relationshipText=types.map(type=>
+    `${type}: ${related.filter(
+      pair=>pair.type===type
+    ).length}`
+  ).join("\n");
+
+  $("inspector").textContent=
+`Object ID: ${object.id}
+Core ID: ${object.coreId}
+
+Axial coordinates: (${object.q}, ${object.r})
+Ring: ${object.ring}
+
+X: ${object.x.toFixed(6)}
+Y: ${object.y.toFixed(6)}
+Z: ${object.z.toFixed(6)}
+Radius: ${object.radius.toFixed(4)}
+
+Boundary object: ${object.boundary?"YES":"NO"}
+
+Lattice neighbors: ${neighbors.length}
+${neighbors.join("\n")||"None"}
+
+Tangent contacts: ${contactIds.length}
+${contactIds.join("\n")||"None"}
+
+Relationship summary:
+${relationshipText}
+
+Total relationships: ${related.length}
+
+Material: Unassigned
+Physical influence: Unassigned`;
+}
+
+$("objectSelect").onchange=()=>{
+
+  inspect();
+
+  draw();
+};
+
+// ========================================
+// 09. MATHEMATICAL MONITORS
+// ========================================
+
+function updateMonitors(){
+
+  const N=objects.length;
+
+  const expectedObjects=
+    1+3*p.rings*(p.rings+1);
+
+  const expectedPairs=N*(N-1)/2;
+
+  const classified=Object.values(counts)
+    .reduce((sum,value)=>sum+value,0);
+
+  const boundary=objects.filter(
+    o=>o.boundary
+  ).length;
+
+  const connectivity=analyzeConnectivity();
+
+  const symmetry=verifySymmetry();
+
+  const cellArea=
+    Math.sqrt(3)*p.spacing*p.spacing/2;
+
+  const circleArea=Math.PI*p.radius*p.radius;
+
+  const density=circleArea/cellArea;
+
+  const overlapping=
+    2*p.radius>p.spacing+EPSILON;
+
+  $("core").textContent=
+`Core ID: ${core.id}
+Position: (0,0,0)
+Assigned objects: ${N}
+Core count: 1
+Physical energy source: Not assigned`;
+
+  $("formula").textContent=
+`Hexagonal axial coordinates:
+
+x = d(q + r/2)
+y = d(√3/2)r
+s = -q-r
+
+Center spacing d = ${p.spacing.toFixed(2)}
+Circle radius = ${p.radius.toFixed(2)}
+
+Ring condition:
+max(|q|, |r|, |s|) ≤ ${p.rings}
+
+Object count:
+N = 1 + 3n(n+1)
+
+Predicted objects: ${expectedObjects}
+Generated objects: ${N}
+
+Object accounting:
+${N===expectedObjects?"PASS":"FAIL"}`;
+
+  $("relationships").textContent=
+`Unique object pairs: ${pairs.length}
+Expected comparisons: ${expectedPairs}
+
+${types.map(type=>
+  `${type}: ${counts[type]}`
+).join("\n")}
+
+Classified pairs: ${classified}
+
+Pair accounting:
+${classified===expectedPairs?"PASS":"FAIL"}
+
+Numerical tolerance: ${EPSILON}`;
+
+  $("neighbors").textContent=
+`Lattice rings: ${p.rings}
+
+Interior objects: ${N-boundary}
+Boundary objects: ${boundary}
+Expected boundary: ${6*p.rings}
+
+Boundary verification:
+${boundary===6*p.rings?"PASS":"FAIL"}
+
+Unique lattice neighbor links:
+${latticeNeighbors.length}
+
+Average lattice neighbors:
+${(2*latticeNeighbors.length/N).toFixed(4)}
+
+Lattice adjacency is independent of
+circle radius and physical contact.`;
+
+  $("connectivity").textContent=
+`Network definition: External tangency
+
+Unique contact links: ${contacts.length}
+
+Connected components:
+${connectivity.components}
+
+Largest connected component:
+${connectivity.largest} / ${N}
+
+Isolated objects:
+${connectivity.isolated}
+
+Entire tangent network connected:
+${connectivity.components===1?"YES":"NO"}
+
+Average contact degree:
+${(2*contacts.length/N).toFixed(4)}`;
+
+  $("density").textContent=
+`Circle area:
+${circleArea.toFixed(6)} square units
+
+Primitive lattice cell area:
+${cellArea.toFixed(6)} square units
+
+Circle-area / cell-area ratio:
+${(density*100).toFixed(4)}%
+
+${overlapping
+?"WARNING: Circles overlap. This ratio is not occupied-area coverage."
+:"Non-overlapping infinite-lattice packing fraction."}
+
+Ideal hexagonal close-packing fraction:
+${(Math.PI/(2*Math.sqrt(3))*100).toFixed(4)}%
+
+This calculation describes an ideal periodic
+lattice, not the finite outer boundary.`;
+
+  $("symmetry").textContent=
+`Rotation tested: 60 degrees
+
+Matching objects:
+${symmetry.matches} / ${N}
+
+Maximum numerical error:
+${symmetry.maximumError.toExponential(6)}
+
+Verification:
+${symmetry.verified?"PASS":"FAIL"}
+
+Sixfold rotational symmetry:
+${symmetry.verified?"Preserved":"Not verified"}`;
+
+  $("transformation").textContent=
+`Previous state → Current state
+
+${Object.keys(p).map(key=>
+  `${key}: ${previous[key]} → ${p[key]}`
+).join("\n")}
+
+Relationship changes:
+
+${types.map(type=>
+  `${type}: ${previousCounts
+  ?previousCounts[type]
+  :counts[type]} → ${counts[type]}`
+).join("\n")}`;
+
+  let state;
+
+  if(Math.abs(2*p.radius-p.spacing)<=EPSILON){
+
+    state="Close-packed tangent lattice.";
+
+  }else if(overlapping){
+
+    state="Overlapping lattice detected.";
+
+  }else{
+
+    state="Separated lattice detected.";
+  }
+
+  $("discovery").textContent=
+`Formation state:
+${state}
+
+${symmetry.verified
+?"Sixfold rotational symmetry preserved."
+:"Symmetry verification failed."}
+
+Center spacing: ${p.spacing.toFixed(2)}
+Circle diameter: ${(2*p.radius).toFixed(2)}
+
+Discovery challenge:
+
+Can you create a fully connected tangent
+network without producing intersections?
+
+Hint:
+Compare circle diameter with center spacing.`;
+}
+
+// ========================================
+// 10. RESEARCH MEMORY
+// ========================================
+
+const MEMORY_KEY="ciphergrid-g02-experiments";
+
+let persistent=true;
+
+try{
+
+  const stored=JSON.parse(
+    localStorage.getItem(MEMORY_KEY)||"[]"
+  );
+
+  memory=Array.isArray(stored)?stored:[];
+
+}catch(error){
+
+  persistent=false;
+}
+
+function persist(){
+
+  try{
+
+    localStorage.setItem(
+      MEMORY_KEY,JSON.stringify(memory)
+    );
+
+    persistent=true;
+
+  }catch(error){
+
+    persistent=false;
+  }
+}
+
+function showMemory(){
+
+  $("memory").textContent=
+`Saved experiments: ${memory.length}
+
+Storage: ${persistent?"Browser local storage":"Session only"}
+
+${memory.slice(-5).reverse().map(record=>
+  `${record.id}\n${record.timestamp}\nObjects: ${record.objectCount}\nPairs: ${record.pairCount}`
+).join("\n\n")||"No experiments recorded yet."}`;
+}
+
+$("save").onclick=()=>{
+
+  memory.push({
+    id:"G02-E-"+Date.now(),
+    version:"0.1.0",
+    timestamp:new Date().toISOString(),
+    parameters:{...p},
+    core:{...core},
+    objectCount:objects.length,
+    pairCount:pairs.length,
+    relationshipCounts:{...counts},
+    objects:objects.map(o=>({...o})),
+    latticeNeighbors:latticeNeighbors.map(e=>({...e})),
+    contacts:contacts.map(e=>({...e})),
+    connectivity:analyzeConnectivity(),
+    symmetry:verifySymmetry(),
+    physicalValidation:false
+  });
+
+  persist();
+
+  showMemory();
+
+  $("status").textContent="Experiment recorded.";
+};
+
+$("export").onclick=()=>{
+
+  const blob=new Blob(
+    [JSON.stringify({
+      platform:"CipherGrid G02",
+      version:"0.1.0",
+      experiments:memory
+    },null,2)],
+    {type:"application/json"}
+  );
+
+  const url=URL.createObjectURL(blob);
+
+  const link=document.createElement("a");
+
+  link.href=url;
+  link.download="ciphergrid-g02-experiments.json";
+
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+
+$("clear").onclick=()=>{
+
+  if(!confirm("Clear G02 research memory?"))return;
+
+  memory=[];
+
+  persist();
+
+  showMemory();
+
+  $("status").textContent="Research memory cleared.";
+};
+
+// ========================================
+// 11. CENTRAL ENGINE UPDATE
+// ========================================
+
+function update(reason){
+
+  previousCounts={...counts};
+
+  if(!pairs.length)previousCounts=null;
+
+  objects=generateObjects();
+
+  analyze();
+
+  syncControls();
+
+  syncSelector();
+
+  updateMonitors();
+
+  inspect();
+
+  draw();
+
+  $("status").textContent=
+    reason+" — "+objects.length+
+    " objects and "+pairs.length+
+    " relationships analyzed.";
+}
+
+// ========================================
+// 12. FORMATION COMMANDS
+// ========================================
+
+function applyPreset(parameters,reason){
+
+  previous={...p};
+
+  p={...p,...parameters};
+
+  update(reason);
+}
+
+$("original").onclick=()=>{
+
+  applyPreset(original,"Original formation restored");
+};
+
+$("packing").onclick=()=>{
+
+  applyPreset({
+    spacing:1.00,
+    radius:0.50
+  },"Close packing generated");
+};
+
+$("expansion").onclick=()=>{
+
+  applyPreset({
+    spacing:1.25,
+    radius:0.50
+  },"Expanded lattice generated");
+};
+
+$("compression").onclick=()=>{
+
+  applyPreset({
+    spacing:0.80,
+    radius:0.50
+  },"Overlapping lattice generated");
+};
+
+$("network").onclick=function(){
+
+  networkVisible=!networkVisible;
+
+  this.textContent="Contact Network: "+
+    (networkVisible?"ON":"OFF");
+
+  draw();
+};
+
+$("reset").onclick=()=>{
+
+  networkVisible=false;
+
+  $("network").textContent="Contact Network: OFF";
+
+  applyPreset(original,"Experiment reset");
+};
+
+// ========================================
+// 13. INITIALIZATION
+// ========================================
+
+showMemory();
+
+update("G02 intelligence engine initialized");
+
+</script>
+
+</body>
+</html>
