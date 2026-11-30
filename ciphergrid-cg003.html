@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CipherGrid CG-003</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:#080d19;
+  color:#e7efff;
+  font-family:Arial,sans-serif;
+}
+header{
+  padding:18px;
+  background:#101b30;
+  border-bottom:1px solid #304763;
+}
+h1{font-size:22px;margin:0 0 6px}
+.subtitle{color:#8db9e8;font-size:13px}
+main{padding:14px;max-width:1100px;margin:auto}
+.panel{
+  background:#111e33;
+  border:1px solid #304763;
+  border-radius:12px;
+  padding:14px;
+  margin-bottom:14px;
+}
+h2{font-size:17px;margin:0 0 14px}
+.buttons{display:flex;gap:8px;flex-wrap:wrap}
+button,select{
+  background:#173e63;
+  border:1px solid #4a80aa;
+  border-radius:8px;
+  color:white;
+  padding:11px 15px;
+  font-weight:bold;
+  cursor:pointer;
+}
+button:active{background:#286998}
+select{width:100%;margin-bottom:10px}
+.canvasWrap{
+  width:100%;
+  background:#081320;
+  border:1px solid #34516d;
+  border-radius:10px;
+  overflow:hidden;
+}
+canvas{display:block;width:100%;height:auto}
+.control{margin-bottom:15px}
+.control label{
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:7px;
+  font-size:14px;
+}
+input[type=range]{width:100%;accent-color:#62c4ff}
+pre{
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  line-height:1.7;
+  color:#b9e3ff;
+  font-size:13px;
+}
+.status{color:#75e5b1;font-size:13px}
+.note{font-size:12px;color:#a6b8d0;line-height:1.6}
+.badge{
+  display:inline-block;
+  padding:6px 10px;
+  background:#123d35;
+  color:#75e5b1;
+  border-radius:6px;
+  font-size:12px;
+  margin-top:10px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>CipherGrid CG-003</h1>
+  <div class="subtitle">
+    Mathematical Relationship Intelligence Engine
+  </div>
+  <div class="badge">VERSION 0.3.0</div>
+</header>
+
+<main>
+
+<section class="panel">
+  <h2>Transformation Controls</h2>
+  <div class="buttons">
+    <button id="originalBtn">ORIGINAL</button>
+    <button id="flip">FLIP NUMBERS</button>
+    <button id="visibilityToggle">Enhanced Visibility: OFF</button>
+    <button id="resetBtn">RESET</button>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Mathematical Geometry</h2>
+  <div class="canvasWrap">
+    <canvas id="geometry" width="700" height="700"></canvas>
+  </div>
+  <p class="note">
+    Object-based six-arm geometry.
+    Select an object using the Object Inspector.
+    Enhanced Visibility affects rendering only.
+  </p>
+</section>
+
+<section class="panel">
+  <h2>Live Mathematical Parameters</h2>
+  <div id="controls"></div>
+</section>
+
+<section class="panel">
+  <h2>Core Registry</h2>
+  <pre id="coreMonitor"></pre>
+</section>
+
+<section class="panel">
+  <h2>Object Inspector</h2>
+  <select id="objectSelect"></select>
+  <pre id="objectMonitor"></pre>
+</section>
+
+<section class="panel">
+  <h2>Formula Monitor</h2>
+  <pre id="formula"></pre>
+</section>
+
+<section class="panel">
+  <h2>Mathematical Relationship Monitor</h2>
+  <pre id="relationships"></pre>
+</section>
+
+<section class="panel">
+  <h2>Relationship Intelligence Engine</h2>
+  <pre id="pairMonitor"></pre>
+</section>
+
+<section class="panel">
+  <h2>Symmetry Verification</h2>
+  <pre id="symmetryMonitor"></pre>
+</section>
+
+<section class="panel">
+  <h2>Transformation Monitor</h2>
+  <pre id="transformationMonitor"></pre>
+</section>
+
+<section class="panel">
+  <h2>Research Memory</h2>
+  <div class="buttons">
+    <button id="saveExperiment">SAVE EXPERIMENT</button>
+    <button id="exportExperiment">EXPORT JSON</button>
+    <button id="clearMemory">CLEAR MEMORY</button>
+  </div>
+  <pre id="memoryMonitor"></pre>
+</section>
+
+<section class="panel">
+  <h2>Material and Physical Framework</h2>
+  <pre>
+Material assignment: Unassigned
+Physical influence: Unassigned
+Electronic driver: Unassigned
+Physical simulation: Not implemented
+Experimental validation: Required
+  </pre>
+  <p class="note">
+    Reserved for future material, field, frequency
+    and electronic control research.
+  </p>
+</section>
+
+<section class="panel">
+  <h2>Research Status</h2>
+  <div class="status" id="status">
+    Initializing mathematical engine...
+  </div>
+</section>
+
+</main>
+
+<script>
+window.addEventListener("error",function(event){
+  document.getElementById("status").textContent=
+    "Engine error: "+event.message+
+    " | Line: "+event.lineno;
+});
+</script>
+
+<script>
+
+"use strict";
+
+// ========================================
+// 01. ENGINE CONFIGURATION
+// ========================================
+
+const canvas=document.getElementById("geometry");
+const ctx=canvas.getContext("2d");
+
+const ARM_COUNT=6;
+const STEP_COUNT=12;
+const EPSILON=1e-9;
+
+const original={
+  a:0.50,
+  b:0.18,
+  c:0.12,
+  r0:0.22,
+  q:0.90
+};
+
+let p={...original};
+let previousParameters={...original};
+let enhancedVisibility=false;
+let objects=[];
+let analysis=null;
+let previousAnalysis=null;
+let symmetry=null;
+
+const core={
+  id:"CORE-001",
+  type:"Mathematical Origin",
+  x:0,
+  y:0,
+  z:0
+};
+
+const relationshipTypes=[
+  "Coincident",
+  "Intersection",
+  "External Tangency",
+  "Internal Tangency",
+  "Containment",
+  "Separation",
+  "Degenerate Contact"
+];
+
+const specs=[
+  ["a","Starting Distance",0,2,0.01],
+  ["b","Circle Spacing",0,2,0.01],
+  ["c","Angular Change",0,2,0.01],
+  ["r0","Starting Radius",0.01,1,0.01],
+  ["q","Size Multiplier",0,2,0.01]
+];
+
+// ========================================
+// 02. MATHEMATICAL OBJECT GENERATOR
+// ========================================
+
+function generateObjects(parameters){
+
+  const generated=[];
+
+  for(let arm=0;arm<ARM_COUNT;arm++){
+
+    for(let i=0;i<STEP_COUNT;i++){
+
+      const distance=parameters.a+parameters.b*i;
+
+      const theta=
+        arm*(2*Math.PI/ARM_COUNT)+parameters.c*i;
+
+      const radius=
+        parameters.r0*Math.pow(parameters.q,i);
+
+      generated.push({
+        id:`CG-A${arm}-C${String(i).padStart(2,"0")}`,
+        coreId:core.id,
+        type:radius===0?"Point":"Circle",
+        armIndex:arm,
+        moduleIndex:i,
+        x:core.x+distance*Math.cos(theta),
+        y:core.y+distance*Math.sin(theta),
+        z:core.z,
+        radius:radius,
+        radialDistance:distance,
+        angle:theta,
+        material:null,
+        physicalInfluence:null,
+        electronicDriver:null
+      });
+    }
+  }
+
+  return generated;
+}
+
+// ========================================
+// 03. RELATIONSHIP CLASSIFICATION
+// ========================================
+
+function classifyRelationship(A,B){
+
+  const D=Math.hypot(A.x-B.x,A.y-B.y);
+
+  const sum=A.radius+B.radius;
+  const difference=Math.abs(A.radius-B.radius);
+
+  const tolerance=EPSILON*Math.max(
+    1,D,A.radius,B.radius
+  );
+
+  let type;
+
+  if(
+    D<=tolerance &&
+    difference<=tolerance
+  ){
+    type="Coincident";
+  }
+
+  else if(
+    Math.min(A.radius,B.radius)<=tolerance &&
+    Math.abs(D-sum)<=tolerance
+  ){
+    type="Degenerate Contact";
+  }
+
+  else if(D>sum+tolerance){
+    type="Separation";
+  }
+
+  else if(Math.abs(D-sum)<=tolerance){
+    type="External Tangency";
+  }
+
+  else if(Math.abs(D-difference)<=tolerance){
+    type="Internal Tangency";
+  }
+
+  else if(D<difference-tolerance){
+    type="Containment";
+  }
+
+  else{
+    type="Intersection";
+  }
+
+  return {
+    objectA:A.id,
+    objectB:B.id,
+    distance:D,
+    type:type
+  };
+}
+
+// ========================================
+// 04. PAIRWISE INTELLIGENCE ENGINE
+// ========================================
+
+function analyzeRelationships(list){
+
+  const counts={};
+
+  for(const type of relationshipTypes){
+    counts[type]=0;
+  }
+
+  const pairs=[];
+
+  for(let i=0;i<list.length;i++){
+
+    for(let j=i+1;j<list.length;j++){
+
+      const relationship=
+        classifyRelationship(list[i],list[j]);
+
+      counts[relationship.type]++;
+      pairs.push(relationship);
+    }
+  }
+
+  return {
+    counts:counts,
+    pairs:pairs,
+    total:pairs.length
+  };
+}
+
+// ========================================
+// 05. SYMMETRY VERIFICATION
+// ========================================
+
+function verifySymmetry(list){
+
+  const angle=2*Math.PI/ARM_COUNT;
+
+  const cos=Math.cos(angle);
+  const sin=Math.sin(angle);
+
+  let maximumError=0;
+  let matches=0;
+
+  for(const object of list){
+
+    const targetArm=
+      (object.armIndex+1)%ARM_COUNT;
+
+    const target=
+      list[targetArm*STEP_COUNT+object.moduleIndex];
+
+    const x=object.x-core.x;
+    const y=object.y-core.y;
+
+    const rotatedX=core.x+x*cos-y*sin;
+    const rotatedY=core.y+x*sin+y*cos;
+
+    const positionError=Math.hypot(
+      rotatedX-target.x,
+      rotatedY-target.y
+    );
+
+    const radiusError=
+      Math.abs(object.radius-target.radius);
+
+    const error=Math.max(positionError,radiusError);
+
+    maximumError=Math.max(maximumError,error);
+
+    const tolerance=EPSILON*Math.max(
+      1,object.radialDistance,object.radius
+    );
+
+    if(error<=tolerance){
+      matches++;
+    }
+  }
+
+  return {
+    rotationDegrees:360/ARM_COUNT,
+    matches:matches,
+    total:list.length,
+    maximumError:maximumError,
+    verified:matches===list.length
+  };
+}
+
+// ========================================
+// 06. PARAMETER CONTROLS
+// ========================================
+
+const controls=document.getElementById("controls");
+
+for(const [key,name,min,max,step] of specs){
+
+  const div=document.createElement("div");
+  div.className="control";
+
+  div.innerHTML=`
+    <label>
+      <span>${name} (${key})</span>
+      <strong id="value-${key}"></strong>
+    </label>
+    <input
+      type="range"
+      id="slider-${key}"
+      min="${min}"
+      max="${max}"
+      step="${step}"
+    >
+  `;
+
+  controls.appendChild(div);
+
+  div.querySelector("input")
+    .addEventListener("input",e=>{
+
+      previousParameters={...p};
+      p[key]=Number(e.target.value);
+
+      update("Manual parameter adjustment");
+    });
+}
+
+function syncControls(){
+
+  for(const [key] of specs){
+
+    document.getElementById("slider-"+key)
+      .value=p[key];
+
+    document.getElementById("value-"+key)
+      .textContent=p[key].toFixed(2);
+  }
+}
+
+// ========================================
+// 07. VISUALIZATION ENGINE
+// ========================================
+
+function draw(){
+
+  const w=canvas.width;
+  const h=canvas.height;
+
+  const cx=w/2;
+  const cy=h/2;
+
+  ctx.clearRect(0,0,w,h);
+
+  ctx.fillStyle="#081320";
+  ctx.fillRect(0,0,w,h);
+
+  let extent=0.5;
+
+  for(const object of objects){
+
+    extent=Math.max(
+      extent,
+      Math.hypot(object.x-core.x,object.y-core.y)
+        +object.radius
+    );
+  }
+
+  const scale=w*0.43/extent;
+
+  ctx.strokeStyle="#1b344a";
+  ctx.lineWidth=1;
+
+  for(let i=-10;i<=10;i++){
+
+    const x=cx+i*35;
+    const y=cy+i*35;
+
+    ctx.beginPath();
+    ctx.moveTo(x,0);
+    ctx.lineTo(x,h);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(0,y);
+    ctx.lineTo(w,y);
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle="#507d9d";
+  ctx.lineWidth=2;
+
+  ctx.beginPath();
+  ctx.moveTo(0,cy);
+  ctx.lineTo(w,cy);
+  ctx.moveTo(cx,0);
+  ctx.lineTo(cx,h);
+  ctx.stroke();
+
+  const selectedId=
+    document.getElementById("objectSelect").value;
+
+  for(const object of objects){
+
+    const px=cx+(object.x-core.x)*scale;
+    const py=cy-(object.y-core.y)*scale;
+
+    const trueRadius=object.radius*scale;
+
+    const displayRadius=enhancedVisibility
+      ?Math.max(trueRadius,3)
+      :trueRadius;
+
+    const selected=object.id===selectedId;
+
+    ctx.beginPath();
+
+    ctx.arc(
+      px,py,
+      Math.max(displayRadius,0.01),
+      0,Math.PI*2
+    );
+
+    ctx.strokeStyle=selected
+      ?"#ffffff"
+      :`hsla(${190+object.armIndex*20},95%,70%,0.9)`;
+
+    ctx.lineWidth=selected?3:2;
+    ctx.stroke();
+  }
+
+  ctx.beginPath();
+  ctx.arc(cx,cy,5,0,Math.PI*2);
+  ctx.fillStyle="#ffffff";
+  ctx.fill();
+
+  ctx.fillStyle="#d8eaff";
+  ctx.font="15px Arial";
+
+  ctx.fillText("0,0",cx+10,cy-10);
+  ctx.fillText("+X",w-35,cy-12);
+  ctx.fillText("+Y",cx+12,22);
+}
+
+// ========================================
+// 08. OBJECT INSPECTOR
+// ========================================
+
+function syncObjectSelector(){
+
+  const select=document.getElementById("objectSelect");
+  const previous=select.value;
+
+  if(select.options.length!==objects.length){
+
+    select.innerHTML="";
+
+    for(const object of objects){
+
+      const option=document.createElement("option");
+
+      option.value=object.id;
+      option.textContent=object.id;
+
+      select.appendChild(option);
+    }
+  }
+
+  if(objects.some(o=>o.id===previous)){
+    select.value=previous;
+  }
+}
+
+function inspectObject(){
+
+  const id=document.getElementById("objectSelect").value;
+
+  const object=objects.find(o=>o.id===id);
+
+  if(!object || !analysis)return;
+
+  const related=analysis.pairs.filter(pair=>
+    pair.objectA===id || pair.objectB===id
+  );
+
+  const counts={};
+
+  for(const type of relationshipTypes){
+    counts[type]=0;
+  }
+
+  for(const pair of related){
+    counts[pair.type]++;
+  }
+
+  const relationshipText=relationshipTypes
+    .map(type=>`${type}: ${counts[type]}`)
+    .join("\n");
+
+  document.getElementById("objectMonitor").textContent=
+`Object ID: ${object.id}
+Core ID: ${object.coreId}
+Object type: ${object.type}
+
+X: ${object.x.toFixed(6)}
+Y: ${object.y.toFixed(6)}
+Z: ${object.z.toFixed(6)}
+
+Radius: ${object.radius.toExponential(6)}
+Radial distance: ${object.radialDistance.toFixed(6)}
+Angle: ${(object.angle*180/Math.PI).toFixed(3)} degrees
+
+Arm index: ${object.armIndex}
+Module index: ${object.moduleIndex}
+
+Material: Unassigned
+Physical influence: Unassigned
+Electronic driver: Unassigned
+
+Relationships with other objects:
+${relationshipText}
+
+Total relationships: ${related.length}`;
+}
+
+document.getElementById("objectSelect")
+  .addEventListener("change",()=>{
+
+    inspectObject();
+    draw();
+  });
+
+// ========================================
+// 09. MATHEMATICAL MONITORS
+// ========================================
+
+function updateMonitors(){
+
+  document.getElementById("coreMonitor").textContent=
+`Core ID: ${core.id}
+Core type: ${core.type}
+Position: (${core.x}, ${core.y}, ${core.z})
+Assigned modules: ${objects.length}
+Core count: 1
+Physical energy source: Not assigned`;
+
+  document.getElementById("formula").textContent=
+`Circle-center distance:
+d(i) = ${p.a.toFixed(2)} + ${p.b.toFixed(2)}i
+
+Angular position:
+θ(i,k) = k(2π/6) + ${p.c.toFixed(2)}i
+
+X coordinate:
+x(i,k) = d(i) cos(θ(i,k))
+
+Y coordinate:
+y(i,k) = d(i) sin(θ(i,k))
+
+Circle radius:
+r(i) = ${p.r0.toFixed(2)} × (${p.q.toFixed(2)})^i
+
+Arm index: k = 0...5
+Module index: i = 0...11`;
+
+  document.getElementById("relationships").textContent=
+`Angular change per circle:
+${(p.c*180/Math.PI).toFixed(3)} degrees
+
+Radial distance increase:
+${p.b.toFixed(3)} units per step
+
+Radius change:
+${((p.q-1)*100).toFixed(2)}% per step
+
+Total generated objects: ${objects.length}
+
+Circles: ${objects.filter(o=>o.type==="Circle").length}
+Points: ${objects.filter(o=>o.type==="Point").length}`;
+
+  const expected=
+    objects.length*(objects.length-1)/2;
+
+  const classified=Object.values(analysis.counts)
+    .reduce((sum,value)=>sum+value,0);
+
+  document.getElementById("pairMonitor").textContent=
+`Unique object pairs: ${analysis.total}
+Expected comparisons: ${expected}
+
+${relationshipTypes.map(type=>
+  `${type}: ${analysis.counts[type]}`
+).join("\n")}
+
+Classified pairs: ${classified}
+
+Pair accounting:
+${classified===expected?"PASS":"FAIL"}
+
+Numerical tolerance: ${EPSILON}
+Analysis uses true mathematical dimensions.`;
+
+  document.getElementById("symmetryMonitor").textContent=
+`Rotation tested: ${symmetry.rotationDegrees} degrees
+
+Matching objects:
+${symmetry.matches} / ${symmetry.total}
+
+Maximum numerical error:
+${symmetry.maximumError.toExponential(6)}
+
+Verification:
+${symmetry.verified?"PASS":"FAIL"}
+
+Sixfold rotational invariance:
+${symmetry.verified?"Preserved":"Not verified"}`;
+
+  const parameterChanges=Object.keys(p).map(key=>{
+
+    const change=p[key]-previousParameters[key];
+
+    return `${key}: ${previousParameters[key].toFixed(2)} → ${p[key].toFixed(2)} | Δ ${change.toFixed(2)}`;
+  }).join("\n");
+
+  const relationshipChanges=relationshipTypes
+    .map(type=>{
+
+      const before=previousAnalysis
+        ?previousAnalysis.counts[type]
+        :analysis.counts[type];
+
+      const after=analysis.counts[type];
+
+      return `${type}: ${before} → ${after}`;
+    }).join("\n");
+
+  document.getElementById("transformationMonitor")
+    .textContent=
+`Previous state → Current state
+
+${parameterChanges}
+
+Relationship changes:
+
+${relationshipChanges}`;
+}
+
+// ========================================
+// 10. RESEARCH MEMORY
+// ========================================
+
+const MEMORY_KEY="ciphergrid-cg003-experiments";
+
+let memory=[];
+let persistentMemory=true;
+
+try{
+
+  const stored=JSON.parse(
+    localStorage.getItem(MEMORY_KEY)||"[]"
+  );
+
+  memory=Array.isArray(stored)?stored:[];
+
+}catch(error){
+
+  persistentMemory=false;
+}
+
+function persistMemory(){
+
+  try{
+
+    localStorage.setItem(
+      MEMORY_KEY,JSON.stringify(memory)
+    );
+
+    persistentMemory=true;
+
+  }catch(error){
+
+    persistentMemory=false;
+  }
+}
+
+function updateMemoryMonitor(){
+
+  const records=memory.slice(-5).reverse()
+    .map(record=>
+      `${record.id}\n${record.timestamp}\nObjects: ${record.objectCount}\nPairs: ${record.pairCount}`
+    ).join("\n\n");
+
+  document.getElementById("memoryMonitor").textContent=
+`Saved experiments: ${memory.length}
+
+Storage: ${persistentMemory?"Browser local storage":"Session only"}
+
+${records||"No experiments recorded yet."}`;
+}
+
+document.getElementById("saveExperiment").onclick=()=>{
+
+  const record={
+    id:"CG003-E-"+Date.now(),
+    version:"0.3.0",
+    timestamp:new Date().toISOString(),
+    parameters:{...p},
+    core:{...core},
+    objectCount:objects.length,
+    pairCount:analysis.total,
+    relationshipCounts:{...analysis.counts},
+    symmetry:{...symmetry},
+    enhancedVisibility:enhancedVisibility,
+    objects:objects.map(object=>({...object})),
+    physicalValidation:false
+  };
+
+  memory.push(record);
+
+  persistMemory();
+  updateMemoryMonitor();
+
+  document.getElementById("status").textContent=
+    "Experiment recorded.";
+};
+
+document.getElementById("exportExperiment").onclick=()=>{
+
+  const data={
+    platform:"CipherGrid",
+    version:"0.3.0",
+    exportedAt:new Date().toISOString(),
+    experiments:memory
+  };
+
+  const blob=new Blob(
+    [JSON.stringify(data,null,2)],
+    {type:"application/json"}
+  );
+
+  const url=URL.createObjectURL(blob);
+
+  const link=document.createElement("a");
+
+  link.href=url;
+  link.download="ciphergrid-cg003-experiments.json";
+
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+
+document.getElementById("clearMemory").onclick=()=>{
+
+  if(!confirm("Clear saved CG-003 experiments?"))return;
+
+  memory=[];
+
+  persistMemory();
+  updateMemoryMonitor();
+
+  document.getElementById("status").textContent=
+    "Research memory cleared.";
+};
+
+// ========================================
+// 11. CENTRAL ENGINE UPDATE
+// ========================================
+
+function update(reason){
+
+  previousAnalysis=analysis;
+
+  objects=generateObjects(p);
+
+  analysis=analyzeRelationships(objects);
+
+  symmetry=verifySymmetry(objects);
+
+  syncControls();
+  syncObjectSelector();
+
+  updateMonitors();
+  inspectObject();
+  draw();
+
+  document.getElementById("status").textContent=
+    reason+" — "+objects.length+
+    " objects and "+analysis.total+
+    " relationships analyzed.";
+}
+
+// ========================================
+// 12. TRANSFORMATION COMMANDS
+// ========================================
+
+document.getElementById("originalBtn").onclick=()=>{
+
+  previousParameters={...p};
+
+  p={...original};
+
+  update("Original parameters restored");
+};
+
+document.getElementById("flip").onclick=()=>{
+
+  previousParameters={...p};
+
+  p={
+    a:previousParameters.b,
+    b:previousParameters.a,
+    c:previousParameters.q,
+    r0:previousParameters.r0,
+    q:previousParameters.c
+  };
+
+  update("Mathematical parameters flipped");
+};
+
+document.getElementById("resetBtn").onclick=()=>{
+
+  previousParameters={...p};
+
+  p={...original};
+
+  enhancedVisibility=false;
+
+  document.getElementById("visibilityToggle")
+    .textContent="Enhanced Visibility: OFF";
+
+  update("Experiment reset");
+};
+
+document.getElementById("visibilityToggle").onclick=function(){
+
+  enhancedVisibility=!enhancedVisibility;
+
+  this.textContent="Enhanced Visibility: "+
+    (enhancedVisibility?"ON":"OFF");
+
+  draw();
+
+  document.getElementById("status").textContent=
+    "Display updated — mathematical relationships unchanged.";
+};
+
+// ========================================
+// 13. INITIALIZATION
+// ========================================
+
+updateMemoryMonitor();
+
+update("CG-003 intelligence engine initialized");
+
+</script>
+
+</body>
+</html>
