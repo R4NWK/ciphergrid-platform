@@ -84,7 +84,7 @@ pre{
 <div class="subtitle">
 Hexagonal Lattice Intelligence Laboratory
 </div>
-<div class="badge">VERSION 0.1.0</div>
+<div class="badge">VERSION 0.1.1</div>
 </header>
 
 <main>
@@ -168,12 +168,40 @@ contact networks and spatial relationships.
 
 <section class="panel">
 <h2>Research Memory</h2>
+
 <div class="buttons">
 <button id="save">SAVE EXPERIMENT</button>
 <button id="export">EXPORT JSON</button>
+<button id="exportTxt">EXPORT TXT</button>
+<button id="copyJson">COPY JSON</button>
+<button id="copyLatest">COPY LATEST</button>
+<button id="previewBtn">RESEARCH PREVIEW</button>
 <button id="clear">CLEAR MEMORY</button>
 </div>
+
+<p class="status" id="dataStatus">
+Research data interface ready.
+</p>
+
 <pre id="memory"></pre>
+
+<textarea
+id="researchPreview"
+readonly
+hidden
+style="
+width:100%;
+height:350px;
+background:#081320;
+color:#b9e3ff;
+border:1px solid #4a80aa;
+border-radius:8px;
+padding:12px;
+font-size:12px;
+margin-top:12px;
+">
+</textarea>
+
 </section>
 
 <section class="panel">
@@ -1029,7 +1057,7 @@ $("save").onclick=()=>{
 
   memory.push({
     id:"G02-E-"+Date.now(),
-    version:"0.1.0",
+    version:"0.1.1",
     timestamp:new Date().toISOString(),
     parameters:{...p},
     core:{...core},
@@ -1184,7 +1212,162 @@ $("reset").onclick=()=>{
 // 13. INITIALIZATION
 // ========================================
 
-showMemory();
+// ========================================
+// 14. RESEARCH DATA ACCESSIBILITY
+// VERSION 0.1.1
+// ========================================
+
+function researchData(){
+
+  return JSON.stringify({
+    platform:"CipherGrid G02",
+    version:"0.1.1",
+    exportedAt:new Date().toISOString(),
+    experimentCount:memory.length,
+    experiments:memory
+  },null,2);
+}
+
+function dataMessage(message){
+
+  $("dataStatus").textContent=message;
+}
+
+function displayResearch(text){
+
+  const preview=$("researchPreview");
+
+  preview.hidden=false;
+  preview.value=text;
+
+  $("previewBtn").textContent="HIDE PREVIEW";
+}
+
+async function copyResearch(text){
+
+  displayResearch(text);
+
+  try{
+
+    await navigator.clipboard.writeText(text);
+
+    dataMessage("Research data copied successfully.");
+
+  }catch(error){
+
+    const preview=$("researchPreview");
+
+    preview.focus();
+    preview.select();
+    preview.setSelectionRange(0,text.length);
+
+    let copied=false;
+
+    try{
+
+      copied=document.execCommand("copy");
+
+    }catch(error){
+
+      copied=false;
+    }
+
+    dataMessage(
+      copied
+      ?"Research data copied successfully."
+      :"Automatic copy unavailable. Select and copy the preview manually."
+    );
+  }
+}
+
+function downloadResearch(text,filename,mimeType){
+
+  const blob=new Blob(
+    [text],
+    {type:mimeType}
+  );
+
+  const url=URL.createObjectURL(blob);
+
+  const link=document.createElement("a");
+
+  link.href=url;
+  link.download=filename;
+
+  document.body.appendChild(link);
+
+  link.click();
+
+  link.remove();
+
+  setTimeout(
+    ()=>URL.revokeObjectURL(url),
+    1000
+  );
+
+  dataMessage("Research download requested.");
+}
+
+$("copyJson").onclick=()=>{
+
+  copyResearch(researchData());
+};
+
+$("copyLatest").onclick=()=>{
+
+  if(!memory.length){
+
+    dataMessage("No saved experiments available.");
+
+    return;
+  }
+
+  copyResearch(
+    JSON.stringify(
+      memory[memory.length-1],
+      null,
+      2
+    )
+  );
+};
+
+$("exportTxt").onclick=()=>{
+
+  downloadResearch(
+    researchData(),
+    "ciphergrid-g02-experiments.txt",
+    "text/plain;charset=utf-8"
+  );
+};
+
+$("export").onclick=()=>{
+
+  downloadResearch(
+    researchData(),
+    "ciphergrid-g02-experiments.json",
+    "application/json"
+  );
+};
+
+$("previewBtn").onclick=()=>{
+
+  const preview=$("researchPreview");
+
+  if(preview.hidden){
+
+    displayResearch(researchData());
+
+    dataMessage(
+      memory.length+" saved experiments displayed."
+    );
+
+  }else{
+
+    preview.hidden=true;
+
+    $("previewBtn").textContent="RESEARCH PREVIEW";
+  }
+};showMemory();
 
 update("G02 intelligence engine initialized");
 
