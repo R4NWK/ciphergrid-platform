@@ -84,7 +84,7 @@ pre{
 <div class="subtitle">
 Hexagonal Lattice Intelligence Laboratory
 </div>
-<div class="badge">VERSION 0.1.1</div>
+<div class="badge">VERSION 0.1.2</div>
 </header>
 
 <main>
@@ -175,6 +175,13 @@ contact networks and spatial relationships.
 <button id="exportTxt">EXPORT TXT</button>
 <button id="copyJson">COPY JSON</button>
 <button id="copyLatest">COPY LATEST</button>
+<button id="copySummary">COPY SUMMARY</button>
+
+<select id="experimentSelect">
+  <option value="">SELECT EXPERIMENT</option>
+</select>
+
+<button id="copySelected">COPY SELECTED</button>
 <button id="previewBtn">RESEARCH PREVIEW</button>
 <button id="clear">CLEAR MEMORY</button>
 </div>
@@ -1057,7 +1064,7 @@ $("save").onclick=()=>{
 
   memory.push({
     id:"G02-E-"+Date.now(),
-    version:"0.1.1",
+    version:"0.1.2",
     timestamp:new Date().toISOString(),
     parameters:{...p},
     core:{...core},
@@ -1214,14 +1221,14 @@ $("reset").onclick=()=>{
 
 // ========================================
 // 14. RESEARCH DATA ACCESSIBILITY
-// VERSION 0.1.1
+// VERSION 0.1.2
 // ========================================
 
 function researchData(){
 
   return JSON.stringify({
     platform:"CipherGrid G02",
-    version:"0.1.1",
+    version:"0.1.2",
     exportedAt:new Date().toISOString(),
     experimentCount:memory.length,
     experiments:memory
@@ -1367,7 +1374,105 @@ $("previewBtn").onclick=()=>{
 
     $("previewBtn").textContent="RESEARCH PREVIEW";
   }
-};showMemory();
+};
+
+// ========================================
+// 15. COMPACT RESEARCH AND RETRIEVAL
+// ========================================
+
+function refreshExperimentSelector(){
+
+  const select=$("experimentSelect");
+  const previousSelection=select.value;
+
+  select.innerHTML=
+    '<option value="">SELECT EXPERIMENT</option>';
+
+  memory.forEach((record,index)=>{
+
+    const option=document.createElement("option");
+
+    option.value=String(index);
+
+    option.textContent=
+      "Experiment "+(index+1)+" | "+record.id;
+
+    select.appendChild(option);
+  });
+
+  select.value=previousSelection;
+}
+
+function selectedExperiment(){
+
+  const value=$("experimentSelect").value;
+
+  if(value==="")return null;
+
+  return memory[Number(value)]||null;
+}
+
+$("copySummary").onclick=()=>{
+
+  const record=selectedExperiment()
+    ||memory[memory.length-1];
+
+  if(!record){
+
+    dataMessage("No saved experiments available.");
+    return;
+  }
+
+  const summary={
+    id:record.id,
+    version:record.version,
+    timestamp:record.timestamp,
+    parameters:record.parameters,
+    core:record.core,
+    objectCount:record.objectCount,
+    pairCount:record.pairCount,
+    relationshipCounts:record.relationshipCounts,
+    connectivity:record.connectivity,
+    symmetry:record.symmetry,
+    physicalValidation:record.physicalValidation
+  };
+
+  copyResearch(JSON.stringify(summary,null,2));
+};
+
+$("copySelected").onclick=()=>{
+
+  const record=selectedExperiment();
+
+  if(!record){
+
+    dataMessage("Select an experiment first.");
+    return;
+  }
+
+  copyResearch(JSON.stringify(record,null,2));
+};
+
+$("experimentSelect").onchange=()=>{
+
+  const record=selectedExperiment();
+
+  if(record){
+
+    dataMessage("Selected: "+record.id);
+  }
+};
+
+$("save").addEventListener(
+  "click",refreshExperimentSelector
+);
+
+$("clear").addEventListener(
+  "click",refreshExperimentSelector
+);
+
+showMemory();
+refreshExperimentSelector();
 
 update("G02 intelligence engine initialized");
 
