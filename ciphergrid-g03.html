@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CipherGrid G03</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:#080d19;
+  color:#e7efff;
+  font-family:Arial,sans-serif;
+}
+header{
+  padding:18px;
+  background:#101b30;
+  border-bottom:1px solid #304763;
+}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:0 0 14px}
+.subtitle{color:#8db9e8;font-size:13px}
+main{padding:14px;max-width:1100px;margin:auto}
+.panel{
+  background:#111e33;
+  border:1px solid #304763;
+  border-radius:12px;
+  padding:14px;
+  margin-bottom:14px;
+}
+.buttons{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+}
+button,select,input[type=number]{
+  background:#173e63;
+  border:1px solid #4a80aa;
+  border-radius:8px;
+  color:white;
+  padding:11px;
+  font-weight:bold;
+}
+select{width:100%}
+button{cursor:pointer}
+canvas{
+  display:block;
+  width:100%;
+  height:auto;
+  background:#081320;
+  border-radius:10px;
+}
+.control{margin-bottom:18px}
+label{
+  display:flex;
+  justify-content:space-between;
+  margin-bottom:8px;
+}
+input[type=range]{
+  width:100%;
+  accent-color:#62c4ff;
+}
+input[type=number]{width:100%}
+pre{
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  line-height:1.7;
+  color:#b9e3ff;
+  font-size:13px;
+}
+.note{
+  color:#a6b8d0;
+  font-size:12px;
+  line-height:1.6;
+}
+.status{color:#75e5b1;font-size:13px}
+.badge{
+  display:inline-block;
+  padding:6px 10px;
+  background:#123d35;
+  color:#75e5b1;
+  border-radius:6px;
+  font-size:12px;
+  margin-top:10px;
+}
+textarea{
+  width:100%;
+  height:300px;
+  background:#081320;
+  color:#b9e3ff;
+  border:1px solid #4a80aa;
+  border-radius:8px;
+  padding:12px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>CipherGrid G03</h1>
+<div class="subtitle">
+Fibonacci Geometry Intelligence Laboratory
+</div>
+<div class="badge">VERSION 0.1.0</div>
+</header>
+
+<main>
+
+<section class="panel">
+<h2>Formation Controls</h2>
+
+<div class="buttons">
+<button id="fibonacci">FIBONACCI SPIRAL</button>
+<button id="golden">GOLDEN ANGLE</button>
+<button id="network">Contact Network: OFF</button>
+<button id="reset">RESET</button>
+</div>
+
+<pre id="mode"></pre>
+</section>
+
+<section class="panel">
+<h2>Geometric Formation</h2>
+<canvas id="geometry" width="700" height="700"></canvas>
+<p class="note">
+Explore Fibonacci growth and golden-angle
+distribution through mathematical transformations.
+</p>
+</section>
+
+<section class="panel">
+<h2>Live Mathematical Parameters</h2>
+<div id="controls"></div>
+</section>
+
+<section class="panel">
+<h2>Core Registry</h2>
+<pre id="core"></pre>
+</section>
+
+<section class="panel">
+<h2>Object Inspector</h2>
+<select id="objectSelect"></select>
+<pre id="inspector"></pre>
+</section>
+
+<section class="panel">
+<h2>Formula Monitor</h2>
+<pre id="formula"></pre>
+</section>
+
+<section class="panel">
+<h2>Sequence Intelligence</h2>
+<pre id="sequence"></pre>
+</section>
+
+<section class="panel">
+<h2>Relationship Intelligence</h2>
+<pre id="relationships"></pre>
+</section>
+
+<section class="panel">
+<h2>Connectivity Analysis</h2>
+<pre id="connectivity"></pre>
+</section>
+
+<section class="panel">
+<h2>Spatial Distribution</h2>
+<pre id="distribution"></pre>
+</section>
+
+<section class="panel">
+<h2>Transformation Monitor</h2>
+<pre id="transformation"></pre>
+</section>
+
+<section class="panel">
+<h2>Discovery Intelligence</h2>
+<pre id="discovery"></pre>
+</section>
+
+<section class="panel">
+<h2>Performance Intelligence</h2>
+<pre id="performance"></pre>
+</section>
+
+<section class="panel">
+<h2>Research Memory</h2>
+
+<div class="buttons">
+<button id="save">SAVE EXPERIMENT</button>
+<button id="export">EXPORT JSON</button>
+<button id="exportTxt">EXPORT TXT</button>
+<button id="copySummary">COPY SUMMARY</button>
+
+<select id="experimentSelect">
+<option value="">SELECT EXPERIMENT</option>
+</select>
+
+<button id="copySelected">COPY SELECTED</button>
+<button id="previewBtn">RESEARCH PREVIEW</button>
+<button id="clear">CLEAR MEMORY</button>
+</div>
+
+<p class="status" id="dataStatus">
+Research data interface ready.
+</p>
+
+<pre id="memory"></pre>
+<textarea id="researchPreview" readonly hidden></textarea>
+</section>
+
+<section class="panel">
+<h2>Material and Physical Framework</h2>
+<pre>
+Material: Unassigned
+Physical influence: Unassigned
+Electronic driver: Unassigned
+Physical simulation: Not implemented
+Experimental validation: Required
+</pre>
+</section>
+
+<section class="panel">
+<h2>Research Status</h2>
+<div class="status" id="status">Initializing G03...</div>
+</section>
+
+</main>
+
+<script>
+"use strict";
+
+const $=id=>document.getElementById(id);
+
+window.addEventListener("error",event=>{
+  $("status").textContent=
+    "Engine error: "+event.message+
+    " | Line: "+event.lineno;
+});
+
+const VERSION="0.1.0";
+const EPSILON=1e-9;
+const PHI=(1+Math.sqrt(5))/2;
+const GOLDEN_ANGLE=360/(PHI*PHI);
+
+const canvas=$("geometry");
+const ctx=canvas.getContext("2d");
+
+const core={
+  id:"G03-CORE-001",
+  x:0,y:0,z:0
+};
+
+const defaults={
+  count:100,
+  scale:0.50,
+  radius:0.20,
+  angle:GOLDEN_ANGLE,
+  rotation:0,
+  growth:1
+};
+
+let p={...defaults};
+let previous={...p};
+let mode="golden";
+let previousMode=mode;
+let objects=[];
+let pairs=[];
+let contacts=[];
+let counts={};
+let previousCounts=null;
+let networkVisible=false;
+let memory=[];
+let metrics={};
+
+const types=[
+  "Coincident",
+  "Intersection",
+  "External Tangency",
+  "Internal Tangency",
+  "Containment",
+  "Separation"
+];
+
+const specs=[
+  ["count","Object Count",10,217,1],
+  ["scale","Formation Scale",0.10,2,0.01],
+  ["radius","Object Radius",0.02,1,0.01],
+  ["angle","Angular Step",0,360,0.000001],
+  ["rotation","Rotation",0,360,1],
+  ["growth","Growth Multiplier",0.25,2,0.01]
+];
+
+// 01. PARAMETER CONTROLS
+
+for(const [key,name,min,max,step] of specs){
+
+  const div=document.createElement("div");
+  div.className="control";
+
+  div.innerHTML=`
+  <label>
+  <span>${name}</span>
+  <strong id="value-${key}"></strong>
+  </label>
+
+  <input type="range"
+    id="slider-${key}"
+    min="${min}"
+    max="${max}"
+    step="${key==="angle"?0.1:step}">
+
+  <input type="number"
+    id="number-${key}"
+    min="${min}"
+    max="${max}"
+    step="${key==="angle"?"any":step}">
+  `;
+
+  $("controls").appendChild(div);
+
+  function change(value){
+
+    if(value===""||!Number.isFinite(Number(value)))return;
+
+    previous={...p};
+    previousMode=mode;
+
+    let v=Math.max(min,Math.min(max,Number(value)));
+
+    if(key==="count")v=Math.round(v);
+
+    p[key]=v;
+
+    update("Parameter adjusted");
+  }
+
+  $("slider-"+key).oninput=e=>change(e.target.value);
+  $("number-"+key).onchange=e=>change(e.target.value);
+}
+
+function syncControls(){
+
+  for(const [key] of specs){
+
+    $("slider-"+key).value=p[key];
+    $("number-"+key).value=p[key];
+
+    $("value-"+key).textContent=
+      key==="count"
+      ?p[key].toFixed(0)
+      :key==="angle"
+      ?p[key].toFixed(6)
+      :p[key].toFixed(2);
+  }
+
+  $("slider-angle").disabled=mode==="fibonacci";
+  $("number-angle").disabled=mode==="fibonacci";
+}
+
+// 02. FIBONACCI SEQUENCE
+
+function fibonacciSequence(n){
+
+  const sequence=[0,1];
+
+  for(let i=2;i<n;i++){
+
+    sequence.push(
+      sequence[i-1]+sequence[i-2]
+    );
+  }
+
+  return sequence.slice(0,n);
+}
+
+// 03. GEOMETRIC OBJECT GENERATOR
+
+function generateObjects(){
+
+  const list=[];
+
+  for(let i=0;i<p.count;i++){
+
+    let distance;
+    let angle;
+
+    if(mode==="golden"){
+
+      distance=p.scale*Math.pow(i,p.growth/2);
+
+      angle=(i*p.angle+p.rotation)*Math.PI/180;
+
+    }else{
+
+      const t=i*4*Math.PI/(p.count-1);
+
+      distance=p.scale*Math.pow(
+        PHI,
+        p.growth*2*t/Math.PI
+      );
+
+      angle=t+p.rotation*Math.PI/180;
+    }
+
+    list.push({
+      id:"G03-O-"+String(i).padStart(3,"0"),
+      coreId:core.id,
+      type:"Circle",
+      index:i,
+      x:distance*Math.cos(angle),
+      y:distance*Math.sin(angle),
+      z:0,
+      radialDistance:distance,
+      angle:angle,
+      radius:p.radius,
+      material:null,
+      physicalInfluence:null,
+      electronicDriver:null
+    });
+  }
+
+  return list;
+}
+
+// 04. RELATIONSHIP CLASSIFIER
+
+function classify(A,B){
+
+  const D=Math.hypot(A.x-B.x,A.y-B.y);
+
+  const sum=A.radius+B.radius;
+  const difference=Math.abs(A.radius-B.radius);
+
+  const tolerance=EPSILON*Math.max(
+    1,D,A.radius,B.radius
+  );
+
+  let type;
+
+  if(D<=tolerance&&difference<=tolerance){
+
+    type="Coincident";
+
+  }else if(D>sum+tolerance){
+
+    type="Separation";
+
+  }else if(Math.abs(D-sum)<=tolerance){
+
+    type="External Tangency";
+
+  }else if(Math.abs(D-difference)<=tolerance){
+
+    type="Internal Tangency";
+
+  }else if(D<difference-tolerance){
+
+    type="Containment";
+
+  }else{
+
+    type="Intersection";
+  }
+
+  return {
+    objectA:A.id,
+    objectB:B.id,
+    distance:D,
+    type:type
+  };
+}
+
+function analyze(){
+
+  pairs=[];
+  contacts=[];
+
+  counts=Object.fromEntries(
+    types.map(type=>[type,0])
+  );
+
+  for(let i=0;i<objects.length;i++){
+
+    for(let j=i+1;j<objects.length;j++){
+
+      const result=classify(objects[i],objects[j]);
+
+      pairs.push(result);
+      counts[result.type]++;
+
+      if(result.type==="External Tangency"){
+
+        contacts.push({
+          a:result.objectA,
+          b:result.objectB
+        });
+      }
+    }
+  }
+}
+
+// 05. CONNECTIVITY ENGINE
+
+function analyzeConnectivity(){
+
+  const graph=new Map(
+    objects.map(o=>[o.id,[]])
+  );
+
+  for(const edge of contacts){
+
+    graph.get(edge.a).push(edge.b);
+    graph.get(edge.b).push(edge.a);
+  }
+
+  const visited=new Set();
+
+  let components=0;
+  let largest=0;
+
+  for(const object of objects){
+
+    if(visited.has(object.id))continue;
+
+    components++;
+
+    const stack=[object.id];
+
+    visited.add(object.id);
+
+    let size=0;
+
+    while(stack.length){
+
+      const id=stack.pop();
+      size++;
+
+      for(const neighbor of graph.get(id)){
+
+        if(!visited.has(neighbor)){
+
+          visited.add(neighbor);
+          stack.push(neighbor);
+        }
+      }
+    }
+
+    largest=Math.max(largest,size);
+  }
+
+  return {
+    components,
+    largest,
+    isolated:objects.filter(
+      o=>graph.get(o.id).length===0
+    ).length
+  };
+}
+
+// 06. SPATIAL DISTRIBUTION
+
+function analyzeDistribution(){
+
+  const nearest=new Map(
+    objects.map(o=>[o.id,Infinity])
+  );
+
+  for(const pair of pairs){
+
+    nearest.set(
+      pair.objectA,
+      Math.min(nearest.get(pair.objectA),pair.distance)
+    );
+
+    nearest.set(
+      pair.objectB,
+      Math.min(nearest.get(pair.objectB),pair.distance)
+    );
+  }
+
+  const values=[...nearest.values()];
+
+  const mean=values.reduce(
+    (a,b)=>a+b,0
+  )/values.length;
+
+  const variance=values.reduce(
+    (sum,v)=>sum+(v-mean)**2,0
+  )/values.length;
+
+  return {
+    minimumNearestDistance:Math.min(...values),
+    maximumNearestDistance:Math.max(...values),
+    meanNearestDistance:mean,
+    nearestDistanceDeviation:Math.sqrt(variance),
+    maximumRadialDistance:Math.max(
+      ...objects.map(o=>o.radialDistance)
+    )
+  };
+}
+
+// 07. VISUALIZATION
+
+function draw(){
+
+  const w=canvas.width;
+  const h=canvas.height;
+  const cx=w/2;
+  const cy=h/2;
+
+  ctx.fillStyle="#081320";
+  ctx.fillRect(0,0,w,h);
+
+  const extent=Math.max(
+    0.5,
+    ...objects.map(
+      o=>o.radialDistance+o.radius
+    )
+  );
+
+  const scale=w*0.43/extent;
+
+  ctx.strokeStyle="#1b344a";
+  ctx.lineWidth=1;
+
+  for(let i=0;i<=w;i+=35){
+
+    ctx.beginPath();
+    ctx.moveTo(i,0);
+    ctx.lineTo(i,h);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(0,i);
+    ctx.lineTo(w,i);
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle="#507d9d";
+
+  ctx.beginPath();
+  ctx.moveTo(0,cy);
+  ctx.lineTo(w,cy);
+  ctx.moveTo(cx,0);
+  ctx.lineTo(cx,h);
+  ctx.stroke();
+
+  if(mode==="fibonacci"){
+
+    ctx.strokeStyle="#e8b96a";
+    ctx.lineWidth=2;
+    ctx.beginPath();
+
+    for(let i=0;i<=360;i++){
+
+      const t=i*4*Math.PI/360;
+
+      const r=p.scale*Math.pow(
+        PHI,p.growth*2*t/Math.PI
+      );
+
+      const a=t+p.rotation*Math.PI/180;
+
+      const x=cx+r*Math.cos(a)*scale;
+      const y=cy-r*Math.sin(a)*scale;
+
+      if(i===0)ctx.moveTo(x,y);
+      else ctx.lineTo(x,y);
+    }
+
+    ctx.stroke();
+  }
+
+  if(networkVisible){
+
+    const registry=new Map(
+      objects.map(o=>[o.id,o])
+    );
+
+    ctx.strokeStyle="#75e5b1";
+    ctx.lineWidth=2;
+
+    for(const edge of contacts){
+
+      const A=registry.get(edge.a);
+      const B=registry.get(edge.b);
+
+      ctx.beginPath();
+
+      ctx.moveTo(
+        cx+A.x*scale,
+        cy-A.y*scale
+      );
+
+      ctx.lineTo(
+        cx+B.x*scale,
+        cy-B.y*scale
+      );
+
+      ctx.stroke();
+    }
+  }
+
+  const selected=$("objectSelect").value;
+
+  for(const object of objects){
+
+    ctx.beginPath();
+
+    ctx.arc(
+      cx+object.x*scale,
+      cy-object.y*scale,
+      object.radius*scale,
+      0,Math.PI*2
+    );
+
+    ctx.strokeStyle=
+      object.id===selected
+      ?"#ffffff"
+      :`hsl(${object.index*7%360},80%,65%)`;
+
+    ctx.lineWidth=
+      object.id===selected?3:1.5;
+
+    ctx.stroke();
+  }
+
+  ctx.beginPath();
+  ctx.arc(cx,cy,4,0,Math.PI*2);
+  ctx.fillStyle="#ffffff";
+  ctx.fill();
+}
+
+// 08. OBJECT INSPECTOR
+
+function syncSelector(){
+
+  const select=$("objectSelect");
+  const old=select.value;
+
+  select.innerHTML="";
+
+  for(const object of objects){
+
+    const option=document.createElement("option");
+
+    option.value=object.id;
+    option.textContent=object.id;
+
+    select.appendChild(option);
+  }
+
+  select.value=objects.some(o=>o.id===old)
+    ?old:objects[0].id;
+}
+
+function inspect(){
+
+  const object=objects.find(
+    o=>o.id===$("objectSelect").value
+  );
+
+  if(!object)return;
+
+  const related=pairs.filter(pair=>
+    pair.objectA===object.id||
+    pair.objectB===object.id
+  );
+
+  $("inspector").textContent=
+`Object ID: ${object.id}
+Core ID: ${object.coreId}
+Sequence index: ${object.index}
+
+X: ${object.x.toFixed(6)}
+Y: ${object.y.toFixed(6)}
+Z: ${object.z.toFixed(6)}
+
+Radius: ${object.radius.toFixed(6)}
+Radial distance: ${object.radialDistance.toFixed(6)}
+Angle: ${(object.angle*180/Math.PI).toFixed(6)} degrees
+
+${types.map(type=>
+  type+": "+related.filter(
+    pair=>pair.type===type
+  ).length
+).join("\n")}
+
+Total relationships: ${related.length}`;
+}
+
+$("objectSelect").onchange=()=>{
+
+  inspect();
+  draw();
+};
+
+// 09. MATHEMATICAL MONITORS
+
+function updateMonitors(){
+
+  const N=objects.length;
+  const expected=N*(N-1)/2;
+
+  const classified=Object.values(counts)
+    .reduce((a,b)=>a+b,0);
+
+  const connectivity=analyzeConnectivity();
+  const distribution=analyzeDistribution();
+
+  metrics={connectivity,distribution};
+
+  const sequence=fibonacciSequence(20);
+
+  const ratio=
+    sequence[19]/sequence[18];
+
+  $("mode").textContent=
+    mode==="golden"
+    ?"Active mode: Golden-Angle Phyllotaxis"
+    :"Active mode: Golden-Ratio Spiral";
+
+  $("core").textContent=
+`Core ID: ${core.id}
+Position: (0,0,0)
+Assigned objects: ${N}
+Core count: 1`;
+
+  $("formula").textContent=
+    mode==="golden"
+    ?`Golden-angle phyllotaxis:
+
+r(i) = c × i^(g/2)
+theta(i) = i × alpha + rotation
+
+x = r cos(theta)
+y = r sin(theta)
+
+Scale c: ${p.scale}
+Growth g: ${p.growth}
+Angular step: ${p.angle.toFixed(9)} degrees
+
+Golden angle:
+360 / phi² = ${GOLDEN_ANGLE.toFixed(9)}
+
+Angular deviation:
+${(p.angle-GOLDEN_ANGLE).toFixed(9)} degrees`
+    :`Golden-ratio logarithmic spiral:
+
+r(t) = c × phi^(2gt/pi)
+
+x = r cos(t + rotation)
+y = r sin(t + rotation)
+
+Scale c: ${p.scale}
+Growth g: ${p.growth}
+
+Quarter-turn growth:
+${Math.pow(PHI,p.growth).toFixed(9)}
+
+At g = 1, radius increases by phi
+every quarter turn.
+
+This is a smooth golden spiral,
+not a piecewise Fibonacci-square spiral.`;
+
+  $("sequence").textContent=
+`Fibonacci recurrence:
+
+F(n) = F(n-1) + F(n-2)
+
+${sequence.join(", ")}
+
+Golden ratio:
+${PHI.toFixed(12)}
+
+F(19) / F(18):
+${ratio.toFixed(12)}
+
+Absolute ratio error:
+${Math.abs(ratio-PHI).toExponential(6)}`;
+
+  $("relationships").textContent=
+`Generated objects: ${N}
+Expected objects: ${p.count}
+
+Object accounting:
+${N===p.count?"PASS":"FAIL"}
+
+Unique object pairs: ${pairs.length}
+Expected comparisons: ${expected}
+
+${types.map(type=>
+  type+": "+counts[type]
+).join("\n")}
+
+Classified pairs: ${classified}
+
+Pair accounting:
+${classified===expected?"PASS":"FAIL"}
+
+Numerical tolerance: ${EPSILON}`;
+
+  $("connectivity").textContent=
+`Network definition: External tangency
+
+Contact links: ${contacts.length}
+
+Connected components:
+${connectivity.components}
+
+Largest component:
+${connectivity.largest} / ${N}
+
+Isolated objects:
+${connectivity.isolated}`;
+
+  $("distribution").textContent=
+`Minimum nearest-neighbor distance:
+${distribution.minimumNearestDistance.toFixed(6)}
+
+Maximum nearest-neighbor distance:
+${distribution.maximumNearestDistance.toFixed(6)}
+
+Mean nearest-neighbor distance:
+${distribution.meanNearestDistance.toFixed(6)}
+
+Nearest-neighbor standard deviation:
+${distribution.nearestDistanceDeviation.toFixed(6)}
+
+Maximum radial distance:
+${distribution.maximumRadialDistance.toFixed(6)}`;
+
+  $("transformation").textContent=
+`Previous mode: ${previousMode}
+Current mode: ${mode}
+
+${Object.keys(p).map(key=>
+  key+": "+previous[key]+" → "+p[key]
+).join("\n")}
+
+Relationship changes:
+
+${types.map(type=>
+  type+": "+
+  (previousCounts?previousCounts[type]:counts[type])+
+  " → "+counts[type]
+).join("\n")}`;
+
+  $("discovery").textContent=
+    mode==="golden"
+    ?`Discovery challenge:
+
+Compare angular steps of:
+
+137.507764 degrees
+120 degrees
+144 degrees
+180 degrees
+
+Observe nearest-neighbor distances,
+intersections and radial alignment.
+
+Does the golden angle improve
+distribution for this configuration?
+
+Save each result for comparison.`
+    :`Discovery challenge:
+
+Set growth to 1.
+
+Observe the golden-ratio increase
+in radius every quarter turn.
+
+Change growth to 0.5 and 1.5.
+
+Compare radial extent, intersections
+and nearest-neighbor distances.
+
+Mathematical results do not establish
+physical performance.`;
+}
+
+// 10. CENTRAL ENGINE
+
+function update(reason){
+
+  const start=performance.now();
+
+  previousCounts=pairs.length
+    ?{...counts}:null;
+
+  objects=generateObjects();
+
+  analyze();
+
+  const calculationEnd=performance.now();
+
+  syncControls();
+  syncSelector();
+  updateMonitors();
+  inspect();
+
+  const renderStart=performance.now();
+
+  draw();
+
+  const end=performance.now();
+
+  const calculationMs=calculationEnd-start;
+
+  $("performance").textContent=
+`Objects: ${objects.length}
+Pair evaluations: ${pairs.length}
+
+Generation and classification:
+${calculationMs.toFixed(3)} ms
+
+Canvas drawing:
+${(end-renderStart).toFixed(3)} ms
+
+Total synchronous update:
+${(end-start).toFixed(3)} ms
+
+Pair evaluations per second:
+${(pairs.length*1000/Math.max(
+  calculationMs,0.001
+)).toFixed(0)}
+
+Configured object limit: 217
+
+Timing is device-dependent.`;
+
+  $("status").textContent=
+    reason+" — "+objects.length+
+    " objects and "+pairs.length+
+    " relationships analyzed.";
+}
+
+// 11. FORMATION COMMANDS
+
+function changeMode(next){
+
+  previous={...p};
+  previousMode=mode;
+
+  mode=next;
+
+  update("Formation changed");
+}
+
+$("fibonacci").onclick=()=>changeMode("fibonacci");
+
+$("golden").onclick=()=>{
+
+  previous={...p};
+  previousMode=mode;
+
+  mode="golden";
+  p.angle=GOLDEN_ANGLE;
+
+  update("Golden-angle formation restored");
+};
+
+$("network").onclick=function(){
+
+  networkVisible=!networkVisible;
+
+  this.textContent="Contact Network: "+
+    (networkVisible?"ON":"OFF");
+
+  draw();
+};
+
+$("reset").onclick=()=>{
+
+  previous={...p};
+  previousMode=mode;
+
+  p={...defaults};
+  mode="golden";
+  networkVisible=false;
+
+  $("network").textContent="Contact Network: OFF";
+
+  update("Original formation restored");
+};
+// 12. RESEARCH MEMORY
+
+const MEMORY_KEY="ciphergrid-g03-experiments";
+
+let persistent=true;
+
+try{
+
+  const stored=JSON.parse(
+    localStorage.getItem(MEMORY_KEY)||"[]"
+  );
+
+  memory=Array.isArray(stored)?stored:[];
+
+}catch(error){
+
+  persistent=false;
+}
+
+function persist(){
+
+  try{
+
+    localStorage.setItem(
+      MEMORY_KEY,JSON.stringify(memory)
+    );
+
+    persistent=true;
+
+  }catch(error){
+
+    persistent=false;
+  }
+}
+
+function showMemory(){
+
+  $("memory").textContent=
+`Saved experiments: ${memory.length}
+
+Storage: ${persistent?"Browser local storage":"Session only"}
+
+${memory.slice(-5).reverse().map(record=>
+  record.id+"\n"+
+  record.timestamp+"\n"+
+  record.mode+"\n"+
+  "Objects: "+record.objectCount+"\n"+
+  "Pairs: "+record.pairCount
+).join("\n\n")||"No experiments recorded yet."}`;
+
+  const select=$("experimentSelect");
+  const old=select.value;
+
+  select.innerHTML=
+    '<option value="">SELECT EXPERIMENT</option>';
+
+  memory.forEach((record,index)=>{
+
+    const option=document.createElement("option");
+
+    option.value=record.id;
+
+    option.textContent=
+      "Experiment "+(index+1)+" | "+record.mode;
+
+    select.appendChild(option);
+  });
+
+  select.value=memory.some(r=>r.id===old)
+    ?old:"";
+}
+
+function dataMessage(message){
+
+  $("dataStatus").textContent=message;
+}
+
+$("save").onclick=()=>{
+
+  memory.push({
+    id:"G03-E-"+Date.now(),
+    version:VERSION,
+    timestamp:new Date().toISOString(),
+    mode,
+    parameters:{...p},
+    core:{...core},
+    goldenRatio:PHI,
+    goldenAngle:GOLDEN_ANGLE,
+    objectCount:objects.length,
+    pairCount:pairs.length,
+    relationshipCounts:{...counts},
+    connectivity:metrics.connectivity,
+    distribution:metrics.distribution,
+    objects:objects.map(o=>({...o})),
+    contacts:contacts.map(e=>({...e})),
+    physicalValidation:false
+  });
+
+  persist();
+  showMemory();
+
+  dataMessage(
+    persistent
+    ?"Experiment recorded."
+    :"Experiment saved for this session only."
+  );
+};
+
+function selectedExperiment(){
+
+  return memory.find(
+    r=>r.id===$("experimentSelect").value
+  )||null;
+}
+
+function researchData(){
+
+  return JSON.stringify({
+    platform:"CipherGrid G03",
+    version:VERSION,
+    exportedAt:new Date().toISOString(),
+    experimentCount:memory.length,
+    experiments:memory
+  },null,2);
+}
+
+// 13. DATA ACCESSIBILITY
+
+function displayResearch(text){
+
+  $("researchPreview").hidden=false;
+  $("researchPreview").value=text;
+
+  $("previewBtn").textContent="HIDE PREVIEW";
+}
+
+async function copyResearch(text){
+
+  displayResearch(text);
+
+  try{
+
+    await navigator.clipboard.writeText(text);
+
+    dataMessage("Research data copied successfully.");
+
+  }catch(error){
+
+    const preview=$("researchPreview");
+
+    preview.focus();
+    preview.select();
+    preview.setSelectionRange(0,text.length);
+
+    let copied=false;
+
+    try{
+
+      copied=document.execCommand("copy");
+
+    }catch(error){}
+
+    dataMessage(
+      copied
+      ?"Research data copied successfully."
+      :"Select and copy the preview manually."
+    );
+  }
+}
+
+$("copySummary").onclick=()=>{
+
+  const record=selectedExperiment()
+    ||memory[memory.length-1];
+
+  if(!record){
+
+    dataMessage("No saved experiments available.");
+    return;
+  }
+
+  const {
+    objects,
+    contacts,
+    ...summary
+  }=record;
+
+  copyResearch(JSON.stringify(summary,null,2));
+};
+
+$("copySelected").onclick=()=>{
+
+  const record=selectedExperiment();
+
+  if(!record){
+
+    dataMessage("Select an experiment first.");
+    return;
+  }
+
+  copyResearch(JSON.stringify(record,null,2));
+};
+
+$("experimentSelect").onchange=()=>{
+
+  const record=selectedExperiment();
+
+  dataMessage(
+    record?"Selected: "+record.id:"No experiment selected."
+  );
+};
+
+function downloadResearch(filename,type){
+
+  const blob=new Blob(
+    [researchData()],
+    {type}
+  );
+
+  const url=URL.createObjectURL(blob);
+
+  const link=document.createElement("a");
+
+  link.href=url;
+  link.download=filename;
+
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+
+  dataMessage("Research download requested.");
+}
+
+$("export").onclick=()=>{
+
+  downloadResearch(
+    "ciphergrid-g03-experiments.json",
+    "application/json"
+  );
+};
+
+$("exportTxt").onclick=()=>{
+
+  downloadResearch(
+    "ciphergrid-g03-experiments.txt",
+    "text/plain;charset=utf-8"
+  );
+};
+
+$("previewBtn").onclick=()=>{
+
+  const preview=$("researchPreview");
+
+  if(preview.hidden){
+
+    displayResearch(researchData());
+
+  }else{
+
+    preview.hidden=true;
+
+    $("previewBtn").textContent="RESEARCH PREVIEW";
+  }
+};
+
+$("clear").onclick=()=>{
+
+  if(!confirm("Clear G03 research memory?"))return;
+
+  memory=[];
+
+  persist();
+  showMemory();
+
+  $("researchPreview").value="";
+  $("researchPreview").hidden=true;
+  $("previewBtn").textContent="RESEARCH PREVIEW";
+
+  dataMessage("G03 research memory cleared.");
+};
+
+// 14. INITIALIZATION
+
+showMemory();
+
+update("G03 intelligence engine initialized");
+
+</script>
+</body>
+</html>
