@@ -114,7 +114,7 @@ Fibonacci Geometry Intelligence Laboratory
 <div class="buttons">
 <button id="fibonacci">FIBONACCI SPIRAL</button>
 <button id="golden">GOLDEN ANGLE</button>
-<button id="network">Contact Network: OFF</button>
+<button id="network">Network: OFF</button>
 <button id="reset">RESET</button>
 </div>
 
@@ -273,6 +273,15 @@ let contacts=[];
 let counts={};
 let previousCounts=null;
 let networkVisible=false;
+let networkMode="OFF";
+let intersections=[];
+
+const NETWORK_MODES=[
+  "OFF",
+  "TANGENCY",
+  "INTERSECTION",
+  "COMBINED"
+];
 let memory=[];
 let metrics={};
 
@@ -478,6 +487,7 @@ function analyze(){
 
   pairs=[];
   contacts=[];
+intersections=[];
 
   counts=Object.fromEntries(
     types.map(type=>[type,0])
@@ -493,25 +503,31 @@ function analyze(){
       counts[result.type]++;
 
       if(result.type==="External Tangency"){
+  contacts.push({
+    a:result.objectA,
+    b:result.objectB
+  });
+}
 
-        contacts.push({
-          a:result.objectA,
-          b:result.objectB
-        });
-      }
+if(result.type==="Intersection"){
+  intersections.push({
+    a:result.objectA,
+    b:result.objectB
+  });
+}
     }
   }
 }
 
 // 05. CONNECTIVITY ENGINE
 
-function analyzeConnectivity(){
+function analyzeConnectivity(edges=contacts){
 
   const graph=new Map(
     objects.map(o=>[o.id,[]])
   );
 
-  for(const edge of contacts){
+  for(const edge of edges){
 
     graph.get(edge.a).push(edge.b);
     graph.get(edge.b).push(edge.a);
@@ -675,16 +691,18 @@ function draw(){
     ctx.stroke();
   }
 
-  if(networkVisible){
+  if(networkMode!=="OFF"){
 
-    const registry=new Map(
-      objects.map(o=>[o.id,o])
-    );
+  const registry=new Map(
+    objects.map(o=>[o.id,o])
+  );
 
-    ctx.strokeStyle="#75e5b1";
-    ctx.lineWidth=2;
+  function drawNetwork(edges,color){
 
-    for(const edge of contacts){
+    ctx.strokeStyle=color;
+    ctx.lineWidth=1.5;
+
+    for(const edge of edges){
 
       const A=registry.get(edge.a);
       const B=registry.get(edge.b);
@@ -704,6 +722,19 @@ function draw(){
       ctx.stroke();
     }
   }
+
+  if(networkMode==="TANGENCY"||
+     networkMode==="COMBINED"){
+
+    drawNetwork(contacts,"#75e5b1");
+  }
+
+  if(networkMode==="INTERSECTION"||
+     networkMode==="COMBINED"){
+
+    drawNetwork(intersections,"#ffad42");
+  }
+}
 
   const selected=$("objectSelect").value;
 
@@ -809,10 +840,23 @@ function updateMonitors(){
   const classified=Object.values(counts)
     .reduce((a,b)=>a+b,0);
 
-  const connectivity=analyzeConnectivity();
+  const connectivity=analyzeConnectivity(contacts);
+
+const networkConnectivity={
+  TANGENCY:connectivity,
+  INTERSECTION:analyzeConnectivity(intersections),
+  COMBINED:analyzeConnectivity([
+    ...contacts,
+    ...intersections
+  ])
+};
   const distribution=analyzeDistribution();
 
-  metrics={connectivity,distribution};
+  metrics={
+  connectivity,
+  distribution,
+  networkConnectivity
+};
 
   const sequence=fibonacciSequence(20);
 
@@ -906,18 +950,24 @@ ${classified===expected?"PASS":"FAIL"}
 Numerical tolerance: ${EPSILON}`;
 
   $("connectivity").textContent=
-`Network definition: External tangency
+`Research domain: MATHEMATICAL
+Display network: ${networkMode}
 
-Contact links: ${contacts.length}
+${Object.entries(networkConnectivity).map(
+  ([name,data])=>
+    name+" NETWORK\n"+
+    "Links: "+(
+      name==="TANGENCY"?contacts.length:
+      name==="INTERSECTION"?intersections.length:
+      contacts.length+intersections.length
+    )+"\n"+
+    "Connected components: "+data.components+"\n"+
+    "Largest component: "+data.largest+" / "+N+"\n"+
+    "Isolated objects: "+data.isolated
+).join("\n\n")}
 
-Connected components:
-${connectivity.components}
-
-Largest component:
-${connectivity.largest} / ${N}
-
-Isolated objects:
-${connectivity.isolated}`;
+Physical connectivity: Not evaluated
+Electrical connectivity: Not evaluated`;
 
   $("distribution").textContent=
 `Minimum nearest-neighbor distance:
@@ -1010,8 +1060,20 @@ function update(reason){
   draw();
 
   const end=performance.now();
+const calculationMs=calculationEnd-start;
+metrics.performance={
+  networkMode:networkMode,
+  objectCount:objects.length,
+  pairCount:pairs.length,
+  generationClassificationMs:calculationMs,
+  canvasDrawingMs:end-renderStart,
+  totalSynchronousUpdateMs:end-start,
+  pairEvaluationsPerSecond:
+    pairs.length*1000/Math.max(calculationMs,0.001),
+  configuredObjectLimit:217
+};
 
-  const calculationMs=calculationEnd-start;
+  
 
   $("performance").textContent=
 `Objects: ${objects.length}
@@ -1065,17 +1127,21 @@ $("golden").onclick=()=>{
 
   update("Golden-angle formation restored");
 };
-
 $("network").onclick=function(){
 
-  networkVisible=!networkVisible;
+  const index=NETWORK_MODES.indexOf(networkMode);
 
-  this.textContent="Contact Network: "+
-    (networkVisible?"ON":"OFF");
+  networkMode=NETWORK_MODES[
+    (index+1)%NETWORK_MODES.length
+  ];
 
-  draw();
+  this.textContent="Network: "+networkMode;
+
+  previous={...p};
+  previousMode=mode;
+
+  update("Network changed to "+networkMode);
 };
-
 $("reset").onclick=()=>{
 
   previous={...p};
@@ -1083,9 +1149,9 @@ $("reset").onclick=()=>{
 
   p={...defaults};
   mode="golden";
-  networkVisible=false;
+  networkMode="OFF";
 
-  $("network").textContent="Contact Network: OFF";
+$("network").textContent="Network: OFF";
 
   update("Original formation restored");
 };
@@ -1181,9 +1247,16 @@ $("save").onclick=()=>{
     pairCount:pairs.length,
     relationshipCounts:{...counts},
     connectivity:metrics.connectivity,
-    distribution:metrics.distribution,
+networkMode:networkMode,
+networkConnectivity:metrics.networkConnectivity,
+distribution:metrics.distribution,
+performance:metrics.performance,
+researchDomain:"MATHEMATICAL",
+physicalModel:null,
+electricalModel:null,
     objects:objects.map(o=>({...o})),
     contacts:contacts.map(e=>({...e})),
+    intersections:intersections.map(e=>({...e})),
     physicalValidation:false
   });
 
