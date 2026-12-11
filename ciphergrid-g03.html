@@ -103,7 +103,7 @@ textarea{
 <div class="subtitle">
 Fibonacci Geometry Intelligence Laboratory
 </div>
-<div class="badge">VERSION 0.1.0</div>
+<div class="badge">VERSION 0.1.1</div>
 </header>
 
 <main>
@@ -215,11 +215,19 @@ Research data interface ready.
 <section class="panel">
 <h2>Material and Physical Framework</h2>
 <pre>
+Research domain: MATHEMATICAL
+Coordinate units: Abstract
+Geometric networks: Enabled
+
+Physical dimensions: Unassigned
 Material: Unassigned
 Physical influence: Unassigned
 Electronic driver: Unassigned
+
+Physical network: Not implemented
+Electrical network: Not implemented
 Physical simulation: Not implemented
-Experimental validation: Required
+Experimental validation: Not performed
 </pre>
 </section>
 
@@ -241,7 +249,7 @@ window.addEventListener("error",event=>{
     " | Line: "+event.lineno;
 });
 
-const VERSION="0.1.0";
+const VERSION="0.1.1";
 const EPSILON=1e-9;
 const PHI=(1+Math.sqrt(5))/2;
 const GOLDEN_ANGLE=360/(PHI*PHI);
@@ -272,7 +280,6 @@ let pairs=[];
 let contacts=[];
 let counts={};
 let previousCounts=null;
-let networkVisible=false;
 let networkMode="OFF";
 let intersections=[];
 
@@ -1346,6 +1353,7 @@ $("copySummary").onclick=()=>{
   const {
     objects,
     contacts,
+    intersections,
     ...summary
   }=record;
 
