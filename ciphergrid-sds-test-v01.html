@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>CipherGrid SDS Verification Laboratory</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 16px;
+  background: #080c18;
+  color: #e5edf7;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  border-bottom: 1px solid #30435b;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+}
+
+h1 {
+  color: #75e5b1;
+  font-size: 24px;
+  margin: 0 0 8px;
+}
+
+h2 {
+  font-size: 18px;
+  color: #8acaff;
+}
+
+.subtitle {
+  color: #9aabc0;
+  font-size: 14px;
+}
+
+.badge {
+  display: inline-block;
+  padding: 6px 10px;
+  margin-top: 10px;
+  background: #173044;
+  border-radius: 5px;
+  font-size: 12px;
+}
+
+.panel {
+  background: #111a2a;
+  border: 1px solid #30435b;
+  border-radius: 8px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+
+button {
+  width: 100%;
+  padding: 13px;
+  margin: 5px 0;
+  background: #183b50;
+  color: #ffffff;
+  border: 1px solid #75e5b1;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+button:active {
+  background: #28566d;
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.test {
+  padding: 12px;
+  margin-bottom: 8px;
+  background: #0b1220;
+  border-left: 4px solid #8293a8;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+
+.pass {
+  color: #75e5b1;
+  border-left-color: #75e5b1;
+}
+
+.fail {
+  color: #ff7373;
+  border-left-color: #ff7373;
+}
+
+.pending {
+  color: #ffca75;
+  border-left-color: #ffca75;
+}
+
+textarea {
+  width: 100%;
+  min-height: 140px;
+  background: #080c18;
+  color: #e5edf7;
+  border: 1px solid #30435b;
+  border-radius: 5px;
+  padding: 10px;
+  font-family: monospace;
+  font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>CipherGrid CG-SDS</h1>
+
+  <div class="subtitle">
+    Scientific Data Verification Laboratory
+  </div>
+
+  <div class="badge">
+    VERSION 0.1.0
+  </div>
+</header>
+
+<section class="panel">
+  <h2>Standard Information</h2>
+  <pre id="standardInfo">Awaiting initialization...</pre>
+</section>
+
+<section class="panel">
+  <h2>Verification Controls</h2>
+
+  <button id="runTests">
+    RUN VERIFICATION SUITE
+  </button>
+
+  <button id="importG03">
+    TEST SAVED G03 EXPERIMENTS
+  </button>
+
+  <button id="copyReport">
+    COPY VERIFICATION REPORT
+  </button>
+</section>
+
+<section class="panel">
+  <h2>Verification Summary</h2>
+  <pre id="summary">No tests performed.</pre>
+</section>
+
+<section class="panel">
+  <h2>Individual Test Results</h2>
+  <div id="results"></div>
+</section>
+
+<section class="panel">
+  <h2>Research Record Inspection</h2>
+
+  <textarea id="researchPreview"
+  readonly
+  placeholder="Research record preview"></textarea>
+</section>
+
+<section class="panel">
+  <h2>System Status</h2>
+  <pre id="status">Awaiting verification engine.</pre>
+</section>
+<script src="./ciphergrid-sds-v01.js"></script>
+
+<script>
+"use strict";
+
+// 01 — Verification Environment
+
+const $ = id => document.getElementById(id);
+
+const TEST_VERSION = "0.1.0";
+
+let testResults = [];
+let inspectedRecord = null;
+
+const EXPECTED_TESTS = 18;
+
+// 02 — Scientific Assertions
+
+function assert(condition, message) {
+
+  if (!condition) {
+    throw new Error(
+      message || "Assertion failed"
+    );
+  }
+}
+
+function assertEqual(actual, expected, message) {
+
+  assert(
+    actual === expected,
+    message ||
+    "Expected " + expected + ", received " + actual
+  );
+}
+
+function assertDimensions(actual, expected) {
+
+  assert(
+    Array.isArray(actual) &&
+    actual.length === expected.length &&
+    actual.every((v, i) => v === expected[i]),
+    "Dimensional mismatch"
+  );
+}
+
+function assertThrows(callback) {
+
+  let rejected = false;
+
+  try {
+    callback();
+  } catch (error) {
+    rejected = true;
+  }
+
+  assert(rejected, "Invalid input was not rejected");
+}
+
+// 03 — Automated Test Execution
+
+function runTest(id, name, callback) {
+
+  const start = performance.now();
+
+  let result;
+
+  try {
+
+    const details = callback();
+
+    result = {
+      id,
+      name,
+      status: "PASS",
+      details: details || "All assertions satisfied"
+    };
+
+  } catch (error) {
+
+    result = {
+      id,
+      name,
+      status: "FAIL",
+      details: error.message || String(error)
+    };
+  }
+
+  result.durationMs =
+    Number((performance.now() - start).toFixed(3));
+
+  result.timestamp = new Date().toISOString();
+
+  testResults = testResults.filter(
+    item => item.id !== id
+  );
+
+  testResults.push(result);
+
+  return result;
+}
+
+// 04 — Pending Verification
+
+function pendingTest(id, name, reason) {
+
+  testResults = testResults.filter(
+    item => item.id !== id
+  );
+
+  testResults.push({
+    id,
+    name,
+    status: "PENDING",
+    details: reason,
+    durationMs: null,
+    timestamp: new Date().toISOString()
+  });
+}
+
+// 05 — Verification Results Display
+
+function renderResults() {
+
+  $("results").replaceChildren();
+
+  const ordered = [...testResults].sort(
+    (a, b) => a.id.localeCompare(b.id)
+  );
+
+  for (const result of ordered) {
+
+    const element = document.createElement("div");
+
+    element.className =
+      "test " + result.status.toLowerCase();
+
+    element.textContent =
+      result.id + " — " +
+      result.name + "\n" +
+      result.status + " | " +
+      result.details;
+
+    element.style.whiteSpace = "pre-wrap";
+
+    $("results").appendChild(element);
+  }
+}
+
+// 06 — Verification Summary
+
+function renderSummary() {
+
+  const passed = testResults.filter(
+    t => t.status === "PASS"
+  ).length;
+
+  const failed = testResults.filter(
+    t => t.status === "FAIL"
+  ).length;
+
+  const pending = Math.max(
+    0, EXPECTED_TESTS - passed - failed
+  );
+
+  const completion =
+    ((passed + failed) / EXPECTED_TESTS * 100)
+    .toFixed(1);
+
+  let overall = "INCOMPLETE";
+
+  if (failed > 0) {
+    overall = "FAIL";
+  } else if (passed === EXPECTED_TESTS) {
+    overall = "PASS";
+  }
+
+  $("summary").textContent =
+    "Expected tests: " + EXPECTED_TESTS + "\n" +
+    "Passed: " + passed + "\n" +
+    "Failed: " + failed + "\n" +
+    "Pending: " + pending + "\n" +
+    "Completion: " + completion + "%\n" +
+    "Overall status: " + overall;
+
+  renderResults();
+}
+// 07 — Scientific Foundation Tests
+
+function runFoundationTests() {
+
+  // SDS-T01 — Module Initialization
+
+  runTest("SDS-T01", "Module Initialization", () => {
+
+    assert(
+      typeof globalThis.CGSDS === "object",
+      "CG-SDS module unavailable"
+    );
+
+    assertEqual(CGSDS.VERSION, "0.1.0");
+    assertEqual(CGSDS.STANDARD, "CG-SDS");
+
+    return "CG-SDS v0.1.0 initialized";
+  });
+
+  // SDS-T02 — Scientific Registry Integrity
+
+  runTest("SDS-T02", "Registry Integrity", () => {
+
+    const info = CGSDS.getStandardInfo();
+
+    assertEqual(info.domains, 11);
+    assertEqual(info.evidenceTypes, 6);
+    assertEqual(info.verificationTypes, 6);
+    assertEqual(info.registeredEngines, 11);
+    assertEqual(info.energyTypes, 11);
+    assertEqual(info.registeredUnits, 28);
+
+    assert(Object.isFrozen(CGSDS.UNITS));
+    assert(Object.isFrozen(CGSDS.UNITS.V));
+    assert(Object.isFrozen(CGSDS.DOMAINS));
+
+    return "Registry counts and protection verified";
+  });
+
+  // SDS-T03 — Scientific Unit Recognition
+
+  runTest("SDS-T03", "Unit Recognition", () => {
+
+    assert(CGSDS.isValidUnit("V"));
+    assert(CGSDS.isValidUnit("A"));
+    assert(CGSDS.isValidUnit("T"));
+    assert(CGSDS.isValidUnit("J"));
+    assert(CGSDS.isValidUnit("ohm"));
+
+    assert(!CGSDS.isValidUnit("INVALID"));
+    assert(!CGSDS.isValidUnit("constructor"));
+
+    assertThrows(() =>
+      CGSDS.getDimensions("INVALID")
+    );
+
+    return "Known units accepted; unknown units rejected";
+  });
+
+  // SDS-T04 — Dimensional Compatibility
+
+  runTest("SDS-T04", "Dimensional Compatibility", () => {
+
+    assert(CGSDS.areCompatible("V", "V"));
+    assert(CGSDS.areCompatible("J", "J"));
+
+    assert(!CGSDS.areCompatible("V", "A"));
+    assert(!CGSDS.areCompatible("J", "W"));
+    assert(!CGSDS.areCompatible("T", "Wb"));
+
+    assertDimensions(
+      CGSDS.getDimensions("1"),
+      [0,0,0,0,0,0,0]
+    );
+
+    return "Compatible and incompatible units distinguished";
+  });
+
+  // SDS-T05 — Electrical Equations
+
+  runTest("SDS-T05", "Electrical Equations", () => {
+
+    const voltage = CGSDS.getDimensions("V");
+    const current = CGSDS.getDimensions("A");
+    const time = CGSDS.getDimensions("s");
+
+    const power = CGSDS.multiplyDimensions(
+      voltage, current
+    );
+
+    assertDimensions(
+      power, [1,2,-3,0,0,0,0]
+    );
+
+    const resistance = CGSDS.divideDimensions(
+      voltage, current
+    );
+
+    assertDimensions(
+      resistance, [1,2,-3,-2,0,0,0]
+    );
+
+    const energy = CGSDS.multiplyDimensions(
+      power, time
+    );
+
+    assertDimensions(
+      energy, [1,2,-2,0,0,0,0]
+    );
+
+    return "V x A = W; V / A = ohm; W x s = J";
+  });
+
+  // SDS-T06 — Mechanical Equations
+
+  runTest("SDS-T06", "Mechanical Equations", () => {
+
+    const mass = CGSDS.getDimensions("kg");
+    const acceleration =
+      CGSDS.getDimensions("m/s2");
+
+    const force = CGSDS.multiplyDimensions(
+      mass, acceleration
+    );
+
+    assertDimensions(
+      force, [1,1,-2,0,0,0,0]
+    );
+
+    const work = CGSDS.multiplyDimensions(
+      force, CGSDS.getDimensions("m")
+    );
+
+    assertDimensions(
+      work, [1,2,-2,0,0,0,0]
+    );
+
+    const velocitySquared =
+      CGSDS.powerDimensions(
+        CGSDS.getDimensions("m/s"), 2
+      );
+
+    const kineticEnergy =
+      CGSDS.multiplyDimensions(
+        mass, velocitySquared
+      );
+
+    assertDimensions(
+      kineticEnergy, [1,2,-2,0,0,0,0]
+    );
+
+    return "Force, work and kinetic energy dimensions verified";
+  });
+
+  // SDS-T07 — Magnetic Equations
+
+  runTest("SDS-T07", "Magnetic Equations", () => {
+
+    const fluxDensity =
+      CGSDS.getDimensions("T");
+
+    const area = CGSDS.getDimensions("m2");
+
+    const flux = CGSDS.multiplyDimensions(
+      fluxDensity, area
+    );
+
+    assertDimensions(
+      flux, [1,2,-2,-1,0,0,0]
+    );
+
+    const voltage = CGSDS.divideDimensions(
+      flux, CGSDS.getDimensions("s")
+    );
+
+    assertDimensions(
+      voltage, [1,2,-3,-1,0,0,0]
+    );
+
+    const inductance = CGSDS.divideDimensions(
+      flux, CGSDS.getDimensions("A")
+    );
+
+    assertDimensions(
+      inductance, [1,2,-2,-2,0,0,0]
+    );
+
+    return "Magnetic flux, induced voltage and inductance dimensions verified";
+  });
+
+}
+// 08 — Scientific Integrity Tests
+
+function runIntegrityTests() {
+
+  // SDS-T08 — Invalid Quantity Rejection
+
+  runTest("SDS-T08", "Quantity Validation", () => {
+
+    const quantity = CGSDS.createQuantity(12, "V");
+
+    assertEqual(quantity.value, 12);
+    assertEqual(quantity.unit, "V");
+
+    assert(CGSDS.validateQuantity(quantity).valid);
+
+    assertThrows(() =>
+      CGSDS.createQuantity(NaN, "V")
+    );
+
+    assertThrows(() =>
+      CGSDS.createQuantity(Infinity, "A")
+    );
+
+    assertThrows(() =>
+      CGSDS.createQuantity(12, "INVALID")
+    );
+
+    const corrupted = {
+      ...quantity,
+      dimensions: [0,0,0,0,0,0,0]
+    };
+
+    assert(
+      !CGSDS.validateQuantity(corrupted).valid,
+      "Corrupted dimensions accepted"
+    );
+
+    return "Valid quantities accepted; invalid quantities rejected";
+  });
+
+  // SDS-T09 — Measurement Uncertainty
+
+  runTest("SDS-T09", "Measurement Uncertainty", () => {
+
+    const measurement = CGSDS.createMeasurement({
+      name: "Reference Voltage",
+      value: 6.0,
+      unit: "V",
+      uncertainty: 0.02,
+      instrumentId: "TEST-DMM-001",
+      calibration: "TEST_ONLY",
+      objectId: "TEST-COIL-001",
+      source: "SYNTHETIC_TEST_DATA",
+      conditions: {
+        temperatureK: 293.15
+      }
+    });
+
+    assertEqual(measurement.quantity.value, 6);
+    assertEqual(measurement.quantity.uncertainty, 0.02);
+
+    assertEqual(
+      measurement.instrumentId,
+      "TEST-DMM-001"
+    );
+
+    assertEqual(
+      measurement.objectId,
+      "TEST-COIL-001"
+    );
+
+    assertEqual(
+      measurement.evidence.verification,
+      "UNVERIFIED"
+    );
+
+    assert(
+      CGSDS.validateQuantity(
+        measurement.quantity
+      ).valid
+    );
+
+    assertThrows(() =>
+      CGSDS.createQuantity(6, "V", -0.02)
+    );
+
+    assertThrows(() =>
+      CGSDS.createQuantity(6, "V", Infinity)
+    );
+
+    return "Uncertainty and instrument metadata preserved";
+  });
+
+  // SDS-T10 — Evidence Classification
+
+  runTest("SDS-T10", "Evidence Classification", () => {
+
+    const calculated = CGSDS.createEvidence({
+      origin: "CALCULATED",
+      engine: "JAVASCRIPT"
+    });
+
+    const simulated = CGSDS.createEvidence({
+      origin: "SIMULATED",
+      engine: "JULIA"
+    });
+
+    assertEqual(
+      calculated.verification,
+      "UNVERIFIED"
+    );
+
+    assertEqual(
+      simulated.verification,
+      "UNVERIFIED"
+    );
+
+    assert(
+      CGSDS.validateEvidence(calculated).valid
+    );
+
+    assert(
+      CGSDS.validateEvidence(simulated).valid
+    );
+
+    assertThrows(() =>
+      CGSDS.createEvidence({
+        origin: "INVALID"
+      })
+    );
+
+    assertThrows(() =>
+      CGSDS.createEvidence({
+        engine: "UNKNOWN_ENGINE"
+      })
+    );
+
+    assertThrows(() =>
+      CGSDS.createEvidence({
+        verification: "INVALID"
+      })
+    );
+
+    return "Evidence origins and verification labels distinguished";
+  });
+
+  // SDS-T11 — Unified Research Record
+
+  runTest("SDS-T11", "Research Record Construction", () => {
+
+    const record = CGSDS.createResearchRecord({
+      title: "SDS Controlled Test",
+      module: "CG-SDS-TEST",
+      domain: "ELECTRICAL"
+    });
+
+    assertEqual(record.standard, "CG-SDS");
+    assertEqual(record.schemaVersion, "0.1.0");
+    assertEqual(record.domain, "ELECTRICAL");
+
+    assertEqual(
+      record.geometry.coordinateUnit,
+      null
+    );
+
+    assertEqual(
+      record.verification.status,
+      "UNVERIFIED"
+    );
+
+    assert(Array.isArray(record.measurements));
+    assert(Array.isArray(record.discoveries));
+    assert(Array.isArray(record.patentReferences));
+
+    CGSDS.addHistory(
+      record,
+      "CONTROLLED_TEST"
+    );
+
+    assertEqual(
+      record.researchHistory.length, 1
+    );
+
+    const validation =
+      CGSDS.validateResearchRecord(record);
+
+    assert(
+      validation.valid,
+      validation.errors.join("; ")
+    );
+
+    assert(validation.warnings.length > 0);
+
+    return "Research structure and history validated";
+  });
+
+  // SDS-T12 — Invalid Research Record Rejection
+
+  runTest("SDS-T12", "Research Integrity Control", () => {
+
+    const record = CGSDS.createResearchRecord();
+
+    delete record.geometry;
+
+    assert(
+      !CGSDS.validateResearchRecord(record).valid,
+      "Missing geometry accepted"
+    );
+
+    const wrongVersion =
+      CGSDS.createResearchRecord();
+
+    wrongVersion.schemaVersion = "99.0.0";
+
+    assert(
+      !CGSDS.validateResearchRecord(wrongVersion).valid,
+      "Unsupported version accepted"
+    );
+
+    const wrongStatus =
+      CGSDS.createResearchRecord();
+
+    wrongStatus.verification.status = "INVALID";
+
+    assert(
+      !CGSDS.validateResearchRecord(wrongStatus).valid,
+      "Invalid verification status accepted"
+    );
+
+    const wrongMeasurement =
+      CGSDS.createResearchRecord();
+
+    wrongMeasurement.measurements.push({
+      quantity: null,
+      evidence: null
+    });
+
+    assert(
+      !CGSDS.validateResearchRecord(
+        wrongMeasurement
+      ).valid,
+      "Invalid measurement accepted"
+    );
+
+    return "Missing sections, invalid versions and corrupted measurements rejected";
+  });
+
+}
+// 09 — Controlled G03 Reference Data
+
+function createG03Fixture(version) {
+
+  const experiment = {
+    id: "G03-E-SDS-TEST-" + version,
+    version,
+    timestamp: "2026-12-13T00:00:00.000Z",
+    mode: "golden",
+
+    parameters: {
+      count: 10,
+      scale: 0.5,
+      radius: 0.2,
+      angle: 137.50776405003785,
+      rotation: 0,
+      growth: 1
+    },
+
+    goldenRatio: (1 + Math.sqrt(5)) / 2,
+    goldenAngle: 137.50776405003785,
+
+    objectCount: 10,
+    pairCount: 45,
+
+    relationshipCounts: {
+      "Coincident": 0,
+      "Intersection": 0,
+      "External Tangency": 0,
+      "Internal Tangency": 0,
+      "Containment": 0,
+      "Separation": 45
+    },
+
+    connectivity: {
+      components: 10,
+      largest: 1,
+      isolated: 10
+    },
+
+    physicalValidation: false
+  };
+
+  if (version === "0.1.1") {
+
+    experiment.networkMode = "COMBINED";
+
+    experiment.networkConnectivity = {
+      TANGENCY: {
+        components: 10,
+        largest: 1,
+        isolated: 10
+      },
+      INTERSECTION: {
+        components: 10,
+        largest: 1,
+        isolated: 10
+      },
+      COMBINED: {
+        components: 10,
+        largest: 1,
+        isolated: 10
+      }
+    };
+
+    experiment.performance = {
+      objectCount: 10,
+      pairCount: 45,
+      totalSynchronousUpdateMs: 5
+    };
+  }
+
+  return experiment;
+}
+
+// 10 — G03 Compatibility Tests
+
+function runCompatibilityTests() {
+
+  runTest("SDS-T13", "G03 Legacy Compatibility", () => {
+
+    const source = createG03Fixture("0.1.0");
+    const record = CGSDS.importG03(source);
+
+    assertEqual(
+      record.originalExperiment.version,
+      "0.1.0"
+    );
+
+    assertEqual(record.geometry.family, "G03");
+    assertEqual(record.geometry.metrics.pairCount, 45);
+
+    assert(
+      CGSDS.validateResearchRecord(record).valid
+    );
+
+    return "G03 v0.1.0 summary imported successfully";
+  });
+
+  runTest("SDS-T14", "G03 Current Compatibility", () => {
+
+    const source = createG03Fixture("0.1.1");
+    const record = CGSDS.importG03(source);
+
+    assertEqual(
+      record.originalExperiment.version,
+      "0.1.1"
+    );
+
+    assertEqual(
+      record.geometry.metrics
+        .networkConnectivity.COMBINED.components,
+      10
+    );
+
+    assertEqual(
+      record.computationalRuns.length, 1
+    );
+
+    assertEqual(
+      record.computationalRuns[0]
+        .performance.pairCount,
+      45
+    );
+
+    assert(
+      CGSDS.validateResearchRecord(record).valid
+    );
+
+    return "Network and performance metadata preserved";
+  });
+
+  pendingTest(
+    "SDS-T15",
+    "Actual Saved Experiment Import",
+    "Select TEST SAVED G03 EXPERIMENTS"
+  );
+
+  runTest("SDS-T16", "Original Data Preservation", () => {
+
+    const source = createG03Fixture("0.1.1");
+
+    const original = JSON.stringify(source);
+    const record = CGSDS.importG03(source);
+
+    assertEqual(JSON.stringify(source), original);
+
+    assertEqual(
+      JSON.stringify(record.sourceRecord),
+      original
+    );
+
+    record.geometry.parameters.radius = 0.9;
+
+    assertEqual(source.parameters.radius, 0.2);
+
+    assertEqual(
+      record.sourceRecord.parameters.radius,
+      0.2
+    );
+
+    return "Original source preserved without mutation";
+  });
+
+  runTest("SDS-T17", "JSON Reconstruction", () => {
+
+    const record = CGSDS.importG03(
+      createG03Fixture("0.1.1")
+    );
+
+    const serialized = JSON.stringify(record);
+    const restored = JSON.parse(serialized);
+
+    assertEqual(restored.id, record.id);
+
+    assertEqual(
+      JSON.stringify(restored),
+      serialized
+    );
+
+    assert(
+      CGSDS.validateResearchRecord(restored).valid
+    );
+
+    return "Research record survives JSON round trip";
+  });
+
+  runTest("SDS-T18", "Scientific Status Preservation", () => {
+
+    const record = CGSDS.importG03(
+      createG03Fixture("0.1.1")
+    );
+
+    assertEqual(record.domain, "MATHEMATICAL");
+
+    assertEqual(
+      record.geometry.coordinateUnit,
+      null
+    );
+
+    assertEqual(
+      record.verification.status,
+      "UNVERIFIED"
+    );
+
+    assertEqual(
+      record.evidence[0].origin,
+      "IMPORTED"
+    );
+
+    assertEqual(
+      record.evidence[0].verification,
+      "UNVERIFIED"
+    );
+
+    assertEqual(
+      record.sourceRecord.physicalValidation,
+      false
+    );
+
+    return "Mathematical data remains physically unverified";
+  });
+
+}
+
+// 11 — Actual G03 Experiment Import
+
+function testSavedExperiments() {
+
+  let stored;
+
+  try {
+    stored = localStorage.getItem(
+      "ciphergrid-g03-experiments"
+    );
+  } catch (error) {
+
+    pendingTest(
+      "SDS-T15",
+      "Actual Saved Experiment Import",
+      "Browser storage unavailable"
+    );
+
+    renderSummary();
+    return;
+  }
+
+  if (!stored) {
+
+    pendingTest(
+      "SDS-T15",
+      "Actual Saved Experiment Import",
+      "No saved G03 experiments found"
+    );
+
+    renderSummary();
+    return;
+  }
+
+  runTest("SDS-T15", "Actual Saved Experiment Import", () => {
+
+    const experiments = JSON.parse(stored);
+
+    assert(
+      Array.isArray(experiments) &&
+      experiments.length > 0,
+      "No valid saved experiments"
+    );
+
+    let imported = 0;
+
+    for (const source of experiments) {
+
+      const record = CGSDS.importG03(source);
+
+      const validation =
+        CGSDS.validateResearchRecord(record);
+
+      assert(
+        validation.valid,
+        source.id + ": " +
+        validation.errors.join("; ")
+      );
+
+      assertEqual(
+        record.originalExperiment.id,
+        source.id
+      );
+
+      assertEqual(
+        JSON.stringify(record.sourceRecord),
+        JSON.stringify(source)
+      );
+
+      imported++;
+
+      if (imported === experiments.length) {
+        inspectedRecord = record;
+      }
+    }
+
+    assertEqual(
+      localStorage.getItem(
+        "ciphergrid-g03-experiments"
+      ),
+      stored,
+      "Original browser storage changed"
+    );
+
+    return imported +
+      " saved G03 experiments imported and preserved";
+  });
+
+  renderSummary();
+}
+// 12 — Compact Research Inspection
+
+function showResearchPreview() {
+
+  if (!inspectedRecord) {
+    $("researchPreview").value =
+      "No research record inspected.";
+    return;
+  }
+
+  const record = inspectedRecord;
+
+  const preview = {
+    id: record.id,
+    standard: record.standard,
+    schemaVersion: record.schemaVersion,
+    originalExperiment: record.originalExperiment,
+    domain: record.domain,
+    geometryFamily: record.geometry.family,
+    parameters: record.geometry.parameters,
+    metrics: record.geometry.metrics,
+    importMetadata: record.importMetadata,
+    verification: record.verification.status,
+    evidence: record.evidence
+  };
+
+  $("researchPreview").value =
+    JSON.stringify(preview, null, 2);
+}
+
+// 13 — Verification Report
+
+function createVerificationReport() {
+
+  return {
+    laboratory: "CG-SDS Verification",
+    testVersion: TEST_VERSION,
+    standardVersion: globalThis.CGSDS?.VERSION ?? null,
+    timestamp: new Date().toISOString(),
+
+    expectedTests: EXPECTED_TESTS,
+
+    passed: testResults.filter(
+      t => t.status === "PASS"
+    ).length,
+
+    failed: testResults.filter(
+      t => t.status === "FAIL"
+    ).length,
+
+    pending: EXPECTED_TESTS -
+      testResults.filter(
+        t => t.status !== "PENDING"
+      ).length,
+
+    results: [...testResults].sort(
+      (a, b) => a.id.localeCompare(b.id)
+    )
+  };
+}
+
+// 14 — Clipboard Reporting
+
+async function copyVerificationReport() {
+
+  const report = JSON.stringify(
+    createVerificationReport(), null, 2
+  );
+
+  try {
+
+    await navigator.clipboard.writeText(report);
+
+    $("status").textContent =
+      "Verification report copied.";
+
+  } catch (error) {
+
+    $("researchPreview").value = report;
+    $("researchPreview").focus();
+    $("researchPreview").select();
+
+    let copied = false;
+
+    try {
+      copied = document.execCommand("copy");
+    } catch (error) {}
+
+    $("status").textContent = copied
+      ? "Verification report copied."
+      : "Select and copy report manually.";
+  }
+}
+
+// 15 — Complete Controlled Verification
+
+function runVerificationSuite() {
+
+  testResults = [];
+  inspectedRecord = null;
+
+  runFoundationTests();
+  runIntegrityTests();
+  runCompatibilityTests();
+
+  renderSummary();
+  showResearchPreview();
+
+  $("status").textContent =
+    "Controlled verification completed. " +
+    "Run saved G03 experiment testing next.";
+}
+
+// 16 — Interface Controls
+
+$("runTests").onclick = runVerificationSuite;
+
+$("importG03").onclick = () => {
+
+  inspectedRecord = null;
+
+  testSavedExperiments();
+  showResearchPreview();
+
+  $("status").textContent =
+    "Saved experiment test completed. " +
+    "Review SDS-T15 result.";
+};
+
+$("copyReport").onclick =
+  copyVerificationReport;
+
+// 17 — Initialization
+
+if (typeof globalThis.CGSDS === "object") {
+
+  $("standardInfo").textContent =
+    JSON.stringify(
+      CGSDS.getStandardInfo(), null, 2
+    );
+
+  $("status").textContent =
+    "CG-SDS connected. Ready for verification.";
+
+} else {
+
+  $("standardInfo").textContent =
+    "CG-SDS module unavailable.";
+
+  $("status").textContent =
+    "Initialization failed. Check module deployment.";
+}
+
+</script>
+</body>
+</html>
