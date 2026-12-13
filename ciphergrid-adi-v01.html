@@ -1,0 +1,2194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>CipherGrid Autonomous Discovery</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 16px;
+  background: #080c18;
+  color: #e5edf7;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  border-bottom: 1px solid #30435b;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+}
+
+h1 {
+  color: #75e5b1;
+  font-size: 24px;
+  margin: 0 0 8px;
+}
+
+h2 {
+  color: #8acaff;
+  font-size: 18px;
+}
+
+.subtitle {
+  color: #9aabc0;
+  font-size: 14px;
+}
+
+.badge {
+  display: inline-block;
+  background: #173044;
+  padding: 6px 10px;
+  margin-top: 10px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+
+.panel {
+  background: #111a2a;
+  border: 1px solid #30435b;
+  border-radius: 8px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+
+label {
+  display: block;
+  color: #9aabc0;
+  margin-top: 12px;
+  margin-bottom: 5px;
+}
+
+input, select, textarea {
+  width: 100%;
+  background: #080c18;
+  color: #e5edf7;
+  border: 1px solid #30435b;
+  border-radius: 5px;
+  padding: 10px;
+  font-size: 14px;
+}
+
+button {
+  width: 100%;
+  padding: 13px;
+  margin: 6px 0;
+  background: #183b50;
+  color: white;
+  border: 1px solid #75e5b1;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+textarea {
+  min-height: 140px;
+  font-family: monospace;
+}
+
+.discovery {
+  background: #0b1220;
+  border-left: 4px solid #75e5b1;
+  padding: 12px;
+  margin-bottom: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>CipherGrid CG-ADI</h1>
+
+  <div class="subtitle">
+    Autonomous Discovery Intelligence Laboratory
+  </div>
+
+  <div class="badge">
+    VERSION 0.1.0
+  </div>
+</header>
+
+<section class="panel">
+  <h2>Research Objective</h2>
+
+  <pre>
+Investigation: ADI-T01
+Geometry family: G03
+Discovery method: Threshold Detection
+Research domain: MATHEMATICAL
+Physical validation: Not performed
+  </pre>
+</section>
+
+<section class="panel">
+  <h2>Investigation Parameters</h2>
+
+  <label for="count">Object Count</label>
+  <input id="count" type="number"
+  min="2" max="217" step="1" value="10">
+
+  <label for="scale">Geometric Scale</label>
+  <input id="scale" type="number"
+  min="0.01" max="10" step="0.01" value="0.50">
+
+  <label for="angle">Angular Increment (Degrees)</label>
+  <input id="angle" type="number"
+  min="0" max="360" step="any" value="180">
+
+  <label for="radiusStart">Starting Radius</label>
+  <input id="radiusStart" type="number"
+  min="0.01" step="any" value="0.10">
+
+  <label for="radiusEnd">Ending Radius</label>
+  <input id="radiusEnd" type="number"
+  min="0.01" step="any" value="0.50">
+
+  <label for="radiusStep">Radius Increment</label>
+  <input id="radiusStep" type="number"
+  min="0.000001" step="any" value="0.01">
+
+</section>
+
+<section class="panel">
+  <h2>Autonomous Investigation Controls</h2>
+
+  <button id="runDiscovery" disabled>
+    RUN AUTONOMOUS DISCOVERY
+  </button>
+
+  <button id="saveDiscovery" disabled>
+    SAVE SCIENTIFIC DISCOVERY
+  </button>
+
+  <button id="copySummary" disabled>
+    COPY DISCOVERY SUMMARY
+  </button>
+</section>
+
+<section class="panel">
+  <h2>Investigation Summary</h2>
+  <pre id="summary">No investigation performed.</pre>
+</section>
+
+<section class="panel">
+  <h2>Detected Mathematical Thresholds</h2>
+  <div id="thresholds"></div>
+</section>
+
+<section class="panel">
+  <h2>Relationship Transitions</h2>
+  <pre id="transitions">Awaiting investigation.</pre>
+</section>
+
+<section class="panel">
+  <h2>Mathematical Invariants</h2>
+  <pre id="invariants">Awaiting investigation.</pre>
+</section>
+
+<section class="panel">
+  <h2>Discovery Intelligence</h2>
+  <pre id="intelligence">Awaiting investigation.</pre>
+</section>
+
+<section class="panel">
+  <h2>Computational Performance</h2>
+  <pre id="performance">No performance data.</pre>
+</section>
+
+<section class="panel">
+  <h2>Scientific Research Memory</h2>
+  <pre id="memory">Awaiting initialization.</pre>
+  <textarea id="researchPreview" readonly
+  placeholder="Scientific discovery preview"></textarea>
+</section>
+
+<section class="panel">
+  <h2>System Status</h2>
+  <pre id="status">Awaiting discovery engine.</pre>
+</section>
+<script src="./ciphergrid-sds-v01.js"></script>
+
+<script>
+"use strict";
+
+// 01 — Discovery Engine Configuration
+
+const $ = id => document.getElementById(id);
+
+const VERSION = "0.1.0";
+const MODULE = "CG-ADI";
+const EPSILON = 1e-9;
+
+const LIMITS = Object.freeze({
+  maxObjects: 217,
+  maxConfigurations: 1001,
+  maxPairEvaluations: 1000000,
+  maxRadius: 10
+});
+
+const RELATIONSHIPS = Object.freeze([
+  "Coincident",
+  "Intersection",
+  "External Tangency",
+  "Internal Tangency",
+  "Containment",
+  "Separation"
+]);
+
+let currentInvestigation = null;
+let currentResearchRecord = null;
+let discoveryMemory = [];
+let running = false;
+
+// 02 — Numerical Input Validation
+
+function readNumber(id) {
+
+  const raw = $(id).value.trim();
+
+  if (!raw) {
+    throw new Error("Missing parameter: " + id);
+  }
+
+  const value = Number(raw);
+
+  if (!Number.isFinite(value)) {
+    throw new Error("Invalid parameter: " + id);
+  }
+
+  return value;
+}
+
+// 03 — Investigation Parameters
+
+function readParameters() {
+
+  const p = {
+    count: readNumber("count"),
+    scale: readNumber("scale"),
+    angle: readNumber("angle"),
+    radiusStart: readNumber("radiusStart"),
+    radiusEnd: readNumber("radiusEnd"),
+    radiusStep: readNumber("radiusStep"),
+    rotation: 0,
+    growth: 1
+  };
+
+  if (!Number.isInteger(p.count) ||
+      p.count < 2 ||
+      p.count > LIMITS.maxObjects) {
+
+    throw new Error("Object count must be 2–217");
+  }
+
+  if (p.scale < 0.01 || p.scale > 10) {
+    throw new Error("Scale must be 0.01–10");
+  }
+
+  if (p.angle < 0 || p.angle > 360) {
+    throw new Error("Angle must be 0–360 degrees");
+  }
+
+  if (p.radiusStart < 0.01 ||
+      p.radiusEnd > LIMITS.maxRadius ||
+      p.radiusEnd < p.radiusStart) {
+
+    throw new Error("Invalid radius range");
+  }
+
+  if (p.radiusStep < 0.000001) {
+    throw new Error("Radius increment too small");
+  }
+
+  const configurations = Math.floor(
+    (p.radiusEnd - p.radiusStart) /
+    p.radiusStep + EPSILON
+  ) + 1;
+
+  const pairsPerConfiguration =
+    p.count * (p.count - 1) / 2;
+
+  const totalPairEvaluations =
+    configurations * pairsPerConfiguration;
+
+  if (configurations > LIMITS.maxConfigurations) {
+    throw new Error(
+      "Configuration limit exceeded: " +
+      configurations
+    );
+  }
+
+  if (totalPairEvaluations >
+      LIMITS.maxPairEvaluations) {
+
+    throw new Error(
+      "Pair evaluation limit exceeded: " +
+      totalPairEvaluations
+    );
+  }
+
+  return {
+    ...p,
+    configurations,
+    pairsPerConfiguration,
+    totalPairEvaluations
+  };
+}
+
+// 04 — Scientific Module Dependency
+
+function checkScientificStandard() {
+
+  if (typeof globalThis.CGSDS !== "object") {
+    throw new Error("CG-SDS module unavailable");
+  }
+
+  if (CGSDS.VERSION !== "0.1.0") {
+    throw new Error("Unsupported CG-SDS version");
+  }
+
+  return true;
+}
+
+// 05 — Investigation Status
+
+function setStatus(message) {
+  $("status").textContent = message;
+}
+
+function setRunning(state) {
+
+  running = state;
+
+  $("runDiscovery").disabled = state;
+
+  $("saveDiscovery").disabled =
+    state || !currentResearchRecord;
+
+  $("copySummary").disabled =
+    state || !currentInvestigation;
+}
+// 06 — Mathematical Constants
+
+const PHI = (1 + Math.sqrt(5)) / 2;
+const GOLDEN_ANGLE = 360 / (PHI * PHI);
+
+// 07 — G03 Geometry Generation
+
+function generateGeometry(p) {
+
+  const objects = [];
+
+  for (let i = 0; i < p.count; i++) {
+
+    const radialDistance =
+      p.scale * Math.pow(i, p.growth / 2);
+
+    const angle =
+      (i * p.angle + p.rotation) *
+      Math.PI / 180;
+
+    objects.push({
+
+      id: "G03-O-" +
+        String(i).padStart(3, "0"),
+
+      index: i,
+      type: "Circle",
+
+      x: radialDistance * Math.cos(angle),
+      y: radialDistance * Math.sin(angle),
+      z: 0,
+
+      radialDistance,
+      angle,
+
+      material: null,
+      physicalInfluence: null,
+      electronicDriver: null
+
+    });
+  }
+
+  return objects;
+}
+
+// 08 — Pairwise Distance Registry
+
+function generatePairRegistry(objects) {
+
+  const pairs = [];
+
+  for (let i = 0; i < objects.length; i++) {
+
+    for (let j = i + 1; j < objects.length; j++) {
+
+      const A = objects[i];
+      const B = objects[j];
+
+      const distance = Math.hypot(
+        B.x - A.x,
+        B.y - A.y
+      );
+
+      pairs.push({
+
+        objectA: A.id,
+        objectB: B.id,
+
+        distance,
+
+        criticalRadius: distance / 2
+
+      });
+    }
+  }
+
+  return pairs;
+}
+
+// 09 — Mathematical Relationship Classifier
+
+function classifyRelationship(
+  distance, radiusA, radiusB
+) {
+
+  const sum = radiusA + radiusB;
+
+  const difference =
+    Math.abs(radiusA - radiusB);
+
+  const tolerance = EPSILON * Math.max(
+    1,
+    distance,
+    radiusA,
+    radiusB
+  );
+
+  if (distance <= tolerance &&
+      difference <= tolerance) {
+
+    return "Coincident";
+  }
+
+  if (distance > sum + tolerance) {
+    return "Separation";
+  }
+
+  if (Math.abs(distance - sum) <= tolerance) {
+    return "External Tangency";
+  }
+
+  if (Math.abs(distance - difference) <= tolerance) {
+    return "Internal Tangency";
+  }
+
+  if (distance < difference - tolerance) {
+    return "Containment";
+  }
+
+  return "Intersection";
+}
+
+// 10 — Relationship Accounting
+
+function createRelationshipCounts() {
+
+  return Object.fromEntries(
+    RELATIONSHIPS.map(type => [type, 0])
+  );
+}
+
+// 11 — Configuration Analysis
+
+function analyzeConfiguration(pairs, radius) {
+
+  const counts = createRelationshipCounts();
+
+  for (const pair of pairs) {
+
+    const type = classifyRelationship(
+      pair.distance,
+      radius,
+      radius
+    );
+
+    counts[type]++;
+  }
+
+  const classified = Object.values(counts)
+    .reduce((sum, value) => sum + value, 0);
+
+  if (classified !== pairs.length) {
+    throw new Error(
+      "Relationship accounting inconsistency"
+    );
+  }
+
+  return {
+    radius,
+    pairCount: pairs.length,
+    relationshipCounts: counts
+  };
+}
+// 12 — Automated Parameter Sweep
+
+function runParameterSweep(p, pairs) {
+
+  const configurations = [];
+  const transitions = [];
+
+  let previous = null;
+
+  for (let i = 0; i < p.configurations; i++) {
+
+    const radius = Number(
+      (p.radiusStart + i * p.radiusStep)
+      .toPrecision(15)
+    );
+
+    const result = analyzeConfiguration(
+      pairs, radius
+    );
+
+    configurations.push(result);
+
+    if (previous !== null) {
+
+      const changes = {};
+
+      for (const type of RELATIONSHIPS) {
+
+        const difference =
+          result.relationshipCounts[type] -
+          previous.relationshipCounts[type];
+
+        if (difference !== 0) {
+          changes[type] = difference;
+        }
+      }
+
+      if (Object.keys(changes).length > 0) {
+
+        transitions.push({
+
+          fromRadius: previous.radius,
+          toRadius: radius,
+
+          previousCounts: {
+            ...previous.relationshipCounts
+          },
+
+          currentCounts: {
+            ...result.relationshipCounts
+          },
+
+          changes
+
+        });
+      }
+    }
+
+    previous = result;
+  }
+
+  return {
+    configurations,
+    transitions,
+    evaluatedConfigurations:
+      configurations.length,
+    totalPairEvaluations:
+      configurations.length * pairs.length
+  };
+}
+
+// 13 — Relationship Range Analysis
+
+function analyzeRelationshipRanges(configurations) {
+
+  const ranges = {};
+
+  for (const type of RELATIONSHIPS) {
+
+    let minimum = Infinity;
+    let maximum = -Infinity;
+
+    let minimumRadius = null;
+    let maximumRadius = null;
+
+    for (const configuration of configurations) {
+
+      const value =
+        configuration.relationshipCounts[type];
+
+      if (value < minimum) {
+
+        minimum = value;
+        minimumRadius = configuration.radius;
+      }
+
+      if (value > maximum) {
+
+        maximum = value;
+        maximumRadius = configuration.radius;
+      }
+    }
+
+    ranges[type] = {
+
+      minimum,
+      maximum,
+      minimumRadius,
+      maximumRadius,
+
+      variation: maximum - minimum,
+
+      invariant: minimum === maximum
+
+    };
+  }
+
+  return ranges;
+}
+
+// 14 — Sweep Integrity Verification
+
+function verifySweep(p, sweep) {
+
+  const errors = [];
+
+  if (sweep.evaluatedConfigurations !==
+      p.configurations) {
+
+    errors.push(
+      "Configuration accounting mismatch"
+    );
+  }
+
+  if (sweep.totalPairEvaluations !==
+      p.totalPairEvaluations) {
+
+    errors.push(
+      "Pair evaluation accounting mismatch"
+    );
+  }
+
+  for (const configuration of
+       sweep.configurations) {
+
+    const total = Object.values(
+      configuration.relationshipCounts
+    ).reduce((sum, value) => sum + value, 0);
+
+    if (total !== p.pairsPerConfiguration) {
+
+      errors.push(
+        "Relationship accounting mismatch at radius " +
+        configuration.radius
+      );
+    }
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    checkedConfigurations:
+      sweep.configurations.length
+  };
+}
+// 15 — Analytical Threshold Detection
+
+function detectAnalyticalThresholds(p, pairs) {
+
+  const thresholds = [];
+
+  for (const pair of pairs) {
+
+    const radius = pair.criticalRadius;
+
+    const tolerance = EPSILON * Math.max(
+      1, pair.distance
+    );
+
+    // Coincident centers have no positive
+    // external tangency threshold.
+
+    if (pair.distance <= tolerance) {
+      continue;
+    }
+
+    if (radius < p.radiusStart ||
+        radius > p.radiusEnd) {
+      continue;
+    }
+
+    thresholds.push({
+
+      radius,
+
+      objectA: pair.objectA,
+      objectB: pair.objectB,
+
+      distance: pair.distance,
+
+      relationshipBefore: "Separation",
+      relationshipAt: "External Tangency",
+      relationshipAfter: "Intersection",
+
+      equation: "r = d / 2"
+
+    });
+  }
+
+  thresholds.sort(
+    (a, b) => a.radius - b.radius
+  );
+
+  return thresholds;
+}
+
+// 16 — Threshold Grouping
+
+function groupThresholds(thresholds) {
+
+  const groups = [];
+
+  for (const threshold of thresholds) {
+
+    const previous = groups[groups.length - 1];
+
+    const tolerance = EPSILON * Math.max(
+      1, threshold.radius
+    );
+
+    if (previous &&
+        Math.abs(
+          previous.radius - threshold.radius
+        ) <= tolerance) {
+
+      previous.pairs.push(threshold);
+      previous.affectedPairs++;
+
+    } else {
+
+      groups.push({
+
+        radius: threshold.radius,
+        affectedPairs: 1,
+        pairs: [threshold]
+
+      });
+    }
+  }
+
+  return groups;
+}
+
+// 17 — Sampled Threshold Coverage
+
+function analyzeThresholdCoverage(
+  thresholds, configurations
+) {
+
+  let sampled = 0;
+  let betweenSamples = 0;
+  let beyondLastSample = 0;
+
+  const lastRadius =
+    configurations[configurations.length - 1].radius;
+
+  for (const threshold of thresholds) {
+
+    const detected = configurations.some(
+      configuration =>
+
+        classifyRelationship(
+          threshold.distance,
+          configuration.radius,
+          configuration.radius
+        ) === "External Tangency"
+    );
+
+    threshold.sampled = detected;
+
+    if (detected) {
+
+      threshold.coverage = "SAMPLED";
+      sampled++;
+
+    } else if (threshold.radius > lastRadius) {
+
+      threshold.coverage = "BEYOND_LAST_SAMPLE";
+      beyondLastSample++;
+
+    } else {
+
+      threshold.coverage = "BETWEEN_SAMPLES";
+      betweenSamples++;
+
+    }
+  }
+
+  return {
+
+    totalThresholdPairs: thresholds.length,
+    sampledThresholdPairs: sampled,
+    betweenSampleThresholdPairs: betweenSamples,
+    beyondLastSampleThresholdPairs:
+      beyondLastSample
+
+  };
+}
+
+// 18 — Analytical Threshold Verification
+
+function verifyAnalyticalThresholds(thresholds) {
+
+  const errors = [];
+
+  for (const threshold of thresholds) {
+
+    const relationship = classifyRelationship(
+      threshold.distance,
+      threshold.radius,
+      threshold.radius
+    );
+
+    if (relationship !== "External Tangency") {
+
+      errors.push({
+
+        objectA: threshold.objectA,
+        objectB: threshold.objectB,
+        radius: threshold.radius,
+        actualRelationship: relationship
+
+      });
+    }
+  }
+
+  return {
+
+    valid: errors.length === 0,
+    checkedThresholds: thresholds.length,
+    errors
+
+  };
+}
+// 19 — Mathematical Invariant Detection
+
+function detectInvariants(p, sweep, ranges) {
+
+  const invariants = [];
+
+  invariants.push({
+
+    name: "Object Count",
+    value: p.count,
+    classification: "FIXED_PARAMETER",
+    scope: "CURRENT_INVESTIGATION"
+
+  });
+
+  invariants.push({
+
+    name: "Unique Pair Count",
+    value: p.pairsPerConfiguration,
+    equation: "N * (N - 1) / 2",
+    classification: "COMBINATORIAL_INVARIANT",
+    scope: "FIXED_OBJECT_COUNT"
+
+  });
+
+  for (const type of RELATIONSHIPS) {
+
+    if (ranges[type].invariant) {
+
+      invariants.push({
+
+        name: type + " Count",
+        value: ranges[type].minimum,
+        classification: "OBSERVED_INVARIANT",
+        scope: "SAMPLED_RADIUS_RANGE",
+
+        radiusStart:
+          sweep.configurations[0].radius,
+
+        radiusEnd:
+          sweep.configurations[
+            sweep.configurations.length - 1
+          ].radius,
+
+        observations:
+          sweep.configurations.length
+
+      });
+    }
+  }
+
+  return invariants;
+}
+
+// 20 — Parameter Sensitivity Analysis
+
+function analyzeSensitivity(sweep) {
+
+  const observations = [];
+
+  for (const transition of sweep.transitions) {
+
+    const deltaRadius =
+      transition.toRadius -
+      transition.fromRadius;
+
+    if (deltaRadius <= 0) {
+      continue;
+    }
+
+    const totalCountVariation =
+      Object.values(transition.changes)
+      .reduce(
+        (sum, value) => sum + Math.abs(value),
+        0
+      );
+
+    const minimumReclassifiedPairs =
+      totalCountVariation / 2;
+
+    observations.push({
+
+      fromRadius: transition.fromRadius,
+      toRadius: transition.toRadius,
+
+      deltaRadius,
+
+      minimumReclassifiedPairs,
+
+      sensitivity:
+        minimumReclassifiedPairs / deltaRadius,
+
+      changes: {
+        ...transition.changes
+      }
+
+    });
+  }
+
+  observations.sort(
+    (a, b) => b.sensitivity - a.sensitivity
+  );
+
+  return {
+
+    metric:
+      "Minimum pair reclassifications per radius unit",
+
+    transitionCount: observations.length,
+
+    highestSensitivity:
+      observations[0] || null,
+
+    observations
+
+  };
+}
+
+// 21 — Monotonic Behavior Detection
+
+function detectMonotonicBehavior(configurations) {
+
+  const results = {};
+
+  for (const type of RELATIONSHIPS) {
+
+    let nonDecreasing = true;
+    let nonIncreasing = true;
+
+    for (let i = 1;
+         i < configurations.length;
+         i++) {
+
+      const previous =
+        configurations[i - 1]
+        .relationshipCounts[type];
+
+      const current =
+        configurations[i]
+        .relationshipCounts[type];
+
+      if (current < previous) {
+        nonDecreasing = false;
+      }
+
+      if (current > previous) {
+        nonIncreasing = false;
+      }
+    }
+
+    let behavior = "NON_MONOTONIC";
+
+    if (nonDecreasing && nonIncreasing) {
+
+      behavior = "CONSTANT";
+
+    } else if (nonDecreasing) {
+
+      behavior = "NON_DECREASING";
+
+    } else if (nonIncreasing) {
+
+      behavior = "NON_INCREASING";
+
+    }
+
+    results[type] = {
+
+      behavior,
+
+      scope: "SAMPLED_CONFIGURATIONS",
+
+      observations: configurations.length
+
+    };
+  }
+
+  return results;
+}
+
+// 22 — Threshold Concentration Analysis
+
+function analyzeThresholdConcentration(groups) {
+
+  let maximumAffectedPairs = 0;
+
+  for (const group of groups) {
+
+    maximumAffectedPairs = Math.max(
+      maximumAffectedPairs,
+      group.affectedPairs
+    );
+  }
+
+  const dominantThresholds = groups.filter(
+    group =>
+      group.affectedPairs === maximumAffectedPairs
+  );
+
+  return {
+
+    distinctThresholdGroups: groups.length,
+
+    maximumAffectedPairs,
+
+    dominantThresholds:
+      dominantThresholds.map(group => ({
+
+        radius: group.radius,
+
+        affectedPairs: group.affectedPairs
+
+      }))
+
+  };
+}
+// 23 — Automated Discovery Interpretation
+
+function interpretDiscoveries(
+  p, coverage, invariants,
+  sensitivity, monotonic, concentration
+) {
+
+  const discoveries = [];
+
+  function addFinding(type, title, description) {
+
+    discoveries.push({
+
+      id: "ADI-D-" +
+        String(discoveries.length + 1)
+        .padStart(3, "0"),
+
+      type,
+      title,
+      description,
+
+      domain: "MATHEMATICAL",
+      evidenceOrigin: "CALCULATED",
+      verification: "UNVERIFIED",
+
+      noveltyEstablished: false,
+      physicalValidation: false
+
+    });
+  }
+
+  if (coverage.totalThresholdPairs > 0) {
+
+    addFinding(
+
+      "THRESHOLD",
+
+      "Critical Geometric Transitions",
+
+      coverage.totalThresholdPairs +
+      " pair-specific critical radii identified " +
+      "within the investigation range."
+
+    );
+  }
+
+  if (coverage.betweenSampleThresholdPairs > 0) {
+
+    addFinding(
+
+      "SAMPLING",
+
+      "Between-Sample Thresholds",
+
+      coverage.betweenSampleThresholdPairs +
+      " pair thresholds were identified " +
+      "analytically between sampled radii."
+
+    );
+  }
+
+  if (invariants.length > 0) {
+
+    addFinding(
+
+      "INVARIANT",
+
+      "Constant Mathematical Properties",
+
+      invariants.length +
+      " fixed, combinatorial or observed " +
+      "invariant properties identified."
+
+    );
+  }
+
+  const highest = sensitivity.highestSensitivity;
+
+  if (highest) {
+
+    addFinding(
+
+      "SENSITIVITY",
+
+      "Maximum Observed Sensitivity",
+
+      "Radius interval " +
+      highest.fromRadius.toFixed(6) +
+      " to " +
+      highest.toRadius.toFixed(6) +
+      " produced at least " +
+      highest.minimumReclassifiedPairs +
+      " pair reclassifications."
+
+    );
+  }
+
+  if (concentration.maximumAffectedPairs > 1) {
+
+    addFinding(
+
+      "CONCENTRATION",
+
+      "Grouped Geometric Thresholds",
+
+      "Up to " +
+      concentration.maximumAffectedPairs +
+      " pairs share approximately the same " +
+      "critical radius."
+
+    );
+  }
+
+  for (const type of RELATIONSHIPS) {
+
+    const behavior = monotonic[type].behavior;
+
+    if (behavior === "NON_DECREASING" ||
+        behavior === "NON_INCREASING") {
+
+      addFinding(
+
+        "MONOTONICITY",
+
+        type + " Count Behavior",
+
+        "Observed behavior: " + behavior +
+        " across the sampled configurations."
+
+      );
+    }
+  }
+
+  return discoveries;
+}
+
+// 24 — Automated Hypothesis Generation
+
+function generateHypotheses(
+  p, coverage, concentration, sensitivity
+) {
+
+  const hypotheses = [];
+
+  function addHypothesis(
+    statement, method, criterion
+  ) {
+
+    hypotheses.push({
+
+      id: "ADI-H-" +
+        String(hypotheses.length + 1)
+        .padStart(3, "0"),
+
+      statement,
+
+      proposedTest: method,
+
+      acceptanceCriterion: criterion,
+
+      domain: "MATHEMATICAL",
+
+      status: "UNTESTED",
+
+      evidenceOrigin: "HYPOTHESIS"
+
+    });
+  }
+
+  addHypothesis(
+
+    "Uniform scaling preserves normalized " +
+    "critical radius relationships.",
+
+    "Multiply geometric scale and radius " +
+    "range by the same positive factor.",
+
+    "Corresponding critical radii scale " +
+    "by that factor within numerical tolerance."
+
+  );
+
+  if (coverage.betweenSampleThresholdPairs > 0) {
+
+    addHypothesis(
+
+      "Direct threshold evaluation can recover " +
+      "tangencies missed by incremental sampling.",
+
+      "Evaluate each missed critical radius " +
+      "directly using an independent calculation.",
+
+      "Each tested pair satisfies external " +
+      "tangency within the defined tolerance."
+
+    );
+  }
+
+  if (concentration.maximumAffectedPairs > 1) {
+
+    addHypothesis(
+
+      "Grouped thresholds may depend on " +
+      "angular formation symmetry.",
+
+      "Repeat the investigation with small " +
+      "positive and negative angular changes.",
+
+      "Compare threshold group membership " +
+      "and identify reproducible differences."
+
+    );
+  }
+
+  if (sensitivity.highestSensitivity) {
+
+    addHypothesis(
+
+      "The highest observed sensitivity interval " +
+      "contains concentrated relationship changes.",
+
+      "Repeat that interval with finer " +
+      "radius increments and pair tracking.",
+
+      "Identify the individual transitions " +
+      "responsible for the observed count changes."
+
+    );
+  }
+
+  return hypotheses;
+}
+
+// 25 — Scientific Interpretation Boundaries
+
+function getScientificBoundaries() {
+
+  return [
+
+    "Coordinates use abstract geometric units.",
+
+    "Results concern mathematical relationships.",
+
+    "Observed invariants are limited to " +
+    "the investigated parameter range.",
+
+    "Threshold grouping uses numerical tolerance.",
+
+    "Hypotheses require additional testing.",
+
+    "Original scientific novelty is not established.",
+
+    "Physical and electrical behavior " +
+    "have not been evaluated.",
+
+    "Independent verification is required."
+
+  ];
+}
+// 26 — Scientific Research Record
+
+function createScientificRecord(result) {
+
+  const record = CGSDS.createResearchRecord({
+
+    title: "G03 Autonomous Threshold Investigation",
+
+    module: MODULE,
+
+    domain: "MATHEMATICAL",
+
+    description:
+      "Automated radius sweep and analytical " +
+      "geometric threshold investigation."
+
+  });
+
+  record.geometry.family = "G03";
+  record.geometry.dimensions = 2;
+  record.geometry.parameters = {
+    ...result.parameters
+  };
+
+  record.geometry.objects = result.objects;
+
+  record.geometry.metrics = {
+
+    objectCount: result.objects.length,
+
+    pairCount:
+      result.parameters.pairsPerConfiguration,
+
+    relationshipRanges: result.ranges,
+
+    sensitivity: result.sensitivity,
+
+    monotonicBehavior: result.monotonic
+
+  };
+
+  record.mathematics.equations = [
+
+    {
+      name: "Radial Distance",
+      expression: "d_i = scale * i^(growth/2)"
+    },
+
+    {
+      name: "Angular Position",
+      expression: "theta_i = (i * angle + rotation) * pi/180"
+    },
+
+    {
+      name: "Cartesian Coordinates",
+      expression: "x = d_i*cos(theta_i); y = d_i*sin(theta_i)"
+    },
+
+    {
+      name: "Unique Pair Count",
+      expression: "N*(N-1)/2"
+    },
+
+    {
+      name: "Critical Radius",
+      expression: "r = distance/2"
+    }
+
+  ];
+
+  record.mathematics.thresholds =
+    result.thresholds;
+
+  record.mathematics.invariants =
+    result.invariants;
+
+  record.mathematics.results =
+    result.sweep.configurations;
+
+  record.discoveries = result.discoveries;
+
+  record.hypotheses = result.hypotheses;
+
+  record.verification.status = "UNVERIFIED";
+
+  record.verification.validationResults = [
+
+    {
+      name: "Sweep Integrity",
+      ...result.sweepVerification
+    },
+
+    {
+      name: "Threshold Consistency",
+      ...result.thresholdVerification
+    }
+
+  ];
+
+  record.evidence.push(
+
+    CGSDS.createEvidence({
+
+      origin: "CALCULATED",
+
+      verification: "UNVERIFIED",
+
+      engine: "CG_ADI",
+
+      source: "ADI-T01",
+
+      assumptions: getScientificBoundaries(),
+
+      references: [
+        "CG-G03 v0.1.1",
+        "CG-SDS v0.1.0"
+      ]
+
+    })
+
+  );
+
+  record.computationalRuns.push({
+
+    engine: "JAVASCRIPT",
+
+    module: MODULE,
+
+    version: VERSION,
+
+    performance: result.performance
+
+  });
+
+  record.adiAnalysis = {
+
+    coverage: result.coverage,
+
+    transitions: result.sweep.transitions,
+
+    concentration: result.concentration,
+
+    scientificBoundaries:
+      getScientificBoundaries()
+
+  };
+
+  CGSDS.addHistory(
+
+    record,
+
+    "AUTONOMOUS_INVESTIGATION",
+
+    {
+      investigation: "ADI-T01",
+
+      configurations:
+        result.sweep.evaluatedConfigurations,
+
+      pairEvaluations:
+        result.sweep.totalPairEvaluations
+    }
+
+  );
+
+  const validation =
+    CGSDS.validateResearchRecord(record);
+
+  if (!validation.valid) {
+
+    throw new Error(
+
+      "Scientific record validation failed: " +
+      validation.errors.join("; ")
+
+    );
+  }
+
+  return record;
+}
+
+// 27 — Independent Discovery Storage
+
+const ADI_MEMORY_KEY =
+  "ciphergrid-adi-discoveries";
+
+function loadDiscoveryMemory() {
+
+  try {
+
+    const stored = JSON.parse(
+
+      localStorage.getItem(
+        ADI_MEMORY_KEY
+      ) || "[]"
+
+    );
+
+    if (!Array.isArray(stored)) {
+      throw new Error("Invalid memory format");
+    }
+
+    discoveryMemory = stored;
+
+    showDiscoveryMemory();
+
+  } catch (error) {
+
+    $("memory").textContent =
+      "Memory unavailable: " + error.message;
+
+    throw error;
+  }
+}
+
+function showDiscoveryMemory() {
+
+  $("memory").textContent =
+
+    "Saved scientific records: " +
+    discoveryMemory.length +
+
+    "\nStorage: Local browser" +
+
+    "\nSchema: CG-SDS v0.1.0" +
+
+    "\nG03 research storage: Separate";
+}
+
+// 28 — Preserve Scientific Discovery
+
+function saveScientificDiscovery() {
+
+  if (!currentResearchRecord || running) {
+    return;
+  }
+
+  try {
+
+    const validation =
+      CGSDS.validateResearchRecord(
+        currentResearchRecord
+      );
+
+    if (!validation.valid) {
+
+      throw new Error(
+        "Scientific record is invalid"
+      );
+    }
+
+    const existing = discoveryMemory.some(
+
+      record =>
+        record.id === currentResearchRecord.id
+
+    );
+
+    if (existing) {
+
+      setStatus("Discovery already saved.");
+
+      return;
+    }
+
+    const updatedMemory = [
+
+      ...discoveryMemory,
+
+      currentResearchRecord
+
+    ];
+
+    localStorage.setItem(
+
+      ADI_MEMORY_KEY,
+
+      JSON.stringify(updatedMemory)
+
+    );
+
+    discoveryMemory = updatedMemory;
+
+    showDiscoveryMemory();
+
+    setStatus(
+      "Scientific discovery successfully saved."
+    );
+
+  } catch (error) {
+
+    setStatus(
+      "Save failed: " + error.message
+    );
+  }
+}
+
+// 29 — Compact Scientific Summary
+
+function createDiscoverySummary(result) {
+
+  return {
+
+    platform: "CipherGrid",
+
+    module: MODULE,
+
+    version: VERSION,
+
+    investigation: "ADI-T01",
+
+    researchRecordId:
+      currentResearchRecord
+        ? currentResearchRecord.id
+        : null,
+
+    parameters: result.parameters,
+
+    configurations:
+      result.sweep.evaluatedConfigurations,
+
+    pairEvaluations:
+      result.sweep.totalPairEvaluations,
+
+    thresholdCoverage: result.coverage,
+
+    thresholdConcentration: {
+
+      distinctThresholdGroups:
+        result.concentration.distinctThresholdGroups,
+
+      maximumAffectedPairs:
+        result.concentration.maximumAffectedPairs
+
+    },
+
+    relationshipRanges: result.ranges,
+
+    invariants: result.invariants,
+
+    highestSensitivity:
+      result.sensitivity.highestSensitivity,
+
+    monotonicBehavior: result.monotonic,
+
+    discoveryCount: result.discoveries.length,
+
+    hypothesisCount: result.hypotheses.length,
+
+    sweepIntegrity:
+      result.sweepVerification.valid,
+
+    thresholdConsistency:
+      result.thresholdVerification.valid,
+
+    performance: result.performance,
+
+    scientificVerification: "UNVERIFIED",
+
+    physicalValidation: false,
+
+    noveltyEstablished: false
+
+  };
+}
+
+// 30 — Copy Discovery Summary
+
+async function copyDiscoverySummary() {
+
+  if (!currentInvestigation || running) {
+    return;
+  }
+
+  const summary = JSON.stringify(
+
+    createDiscoverySummary(
+      currentInvestigation
+    ),
+
+    null,
+
+    2
+
+  );
+
+  $("researchPreview").value = summary;
+
+  try {
+
+    await navigator.clipboard.writeText(
+      summary
+    );
+
+    setStatus("Discovery summary copied.");
+
+  } catch (error) {
+
+    $("researchPreview").focus();
+
+    $("researchPreview").select();
+
+    const copied =
+      document.execCommand("copy");
+
+    setStatus(
+
+      copied
+
+        ? "Discovery summary copied."
+
+        : "Summary ready for manual copying."
+
+    );
+  }
+}
+// 31 — Investigation Orchestration
+
+function executeInvestigation() {
+
+  if (running) return;
+
+  setRunning(true);
+
+  currentInvestigation = null;
+  currentResearchRecord = null;
+
+  setStatus("Conducting mathematical investigation...");
+
+  try {
+
+    checkScientificStandard();
+
+    const start = performance.now();
+
+    const parameters = readParameters();
+
+    const objects = generateGeometry(parameters);
+
+    const pairs = generatePairRegistry(objects);
+
+    const sweep = runParameterSweep(
+      parameters, pairs
+    );
+
+    const ranges = analyzeRelationshipRanges(
+      sweep.configurations
+    );
+
+    const thresholds = detectAnalyticalThresholds(
+      parameters, pairs
+    );
+
+    const groups = groupThresholds(thresholds);
+
+    const coverage = analyzeThresholdCoverage(
+      thresholds, sweep.configurations
+    );
+
+    const invariants = detectInvariants(
+      parameters, sweep, ranges
+    );
+
+    const sensitivity = analyzeSensitivity(sweep);
+
+    const monotonic = detectMonotonicBehavior(
+      sweep.configurations
+    );
+
+    const concentration =
+      analyzeThresholdConcentration(groups);
+
+    const sweepVerification =
+      verifySweep(parameters, sweep);
+
+    const thresholdVerification =
+      verifyAnalyticalThresholds(thresholds);
+
+    if (!sweepVerification.valid ||
+        !thresholdVerification.valid) {
+
+      throw new Error(
+        "Internal consistency check failed"
+      );
+    }
+
+    const discoveries = interpretDiscoveries(
+      parameters,
+      coverage,
+      invariants,
+      sensitivity,
+      monotonic,
+      concentration
+    );
+
+    const hypotheses = generateHypotheses(
+      parameters,
+      coverage,
+      concentration,
+      sensitivity
+    );
+
+    const elapsed = performance.now() - start;
+
+    const result = {
+
+      parameters,
+      objects,
+      sweep,
+      ranges,
+      thresholds,
+      groups,
+      coverage,
+      invariants,
+      sensitivity,
+      monotonic,
+      concentration,
+      sweepVerification,
+      thresholdVerification,
+      discoveries,
+      hypotheses,
+
+      performance: {
+
+        computationMs: elapsed,
+
+        pairEvaluations:
+          sweep.totalPairEvaluations,
+
+        sweepPairEvaluationsPerSecond:
+          sweep.totalPairEvaluations * 1000 /
+          Math.max(elapsed, 0.001)
+
+      }
+    };
+
+    const record = createScientificRecord(result);
+
+    renderInvestigation(result);
+
+    currentInvestigation = result;
+    currentResearchRecord = record;
+
+    setStatus(
+
+      "Investigation complete.\n" +
+
+      "Internal consistency: PASS\n" +
+
+      "CG-SDS structural validation: PASS\n" +
+
+      "Independent verification: Pending"
+
+    );
+
+  } catch (error) {
+
+    currentInvestigation = null;
+    currentResearchRecord = null;
+
+    setStatus(
+      "Investigation failed: " + error.message
+    );
+
+  } finally {
+
+    setRunning(false);
+
+  }
+}
+
+// 32 — Investigation Results Display
+
+function renderInvestigation(result) {
+
+  const p = result.parameters;
+
+  const c = result.coverage;
+
+  $("summary").textContent = [
+
+    "Geometry: G03 angular formation",
+
+    "Objects: " + p.count,
+
+    "Configurations: " +
+      result.sweep.evaluatedConfigurations,
+
+    "Pairs per configuration: " +
+      p.pairsPerConfiguration,
+
+    "Total sweep evaluations: " +
+      result.sweep.totalPairEvaluations,
+
+    "",
+
+    "Analytical pair thresholds: " +
+      c.totalThresholdPairs,
+
+    "Distinct threshold groups: " +
+      result.groups.length,
+
+    "Sampled thresholds: " +
+      c.sampledThresholdPairs,
+
+    "Between-sample thresholds: " +
+      c.betweenSampleThresholdPairs,
+
+    "Beyond last sample: " +
+      c.beyondLastSampleThresholdPairs,
+
+    "",
+
+    "Findings: " + result.discoveries.length,
+
+    "Hypotheses: " + result.hypotheses.length
+
+  ].join("\n");
+
+  // Display a limited number of groups
+  // to protect mobile rendering performance.
+
+  const container = $("thresholds");
+
+  container.textContent = "";
+
+  const visibleGroups =
+    result.groups.slice(0, 50);
+
+  for (const group of visibleGroups) {
+
+    const element =
+      document.createElement("div");
+
+    element.className = "discovery";
+
+    element.textContent = [
+
+      "Critical radius: " +
+        group.radius.toFixed(9),
+
+      "Affected pairs: " +
+        group.affectedPairs,
+
+      "Equation: r = d / 2",
+
+      "Separation -> Tangency -> Intersection",
+
+      ...group.pairs.slice(0, 5).map(pair =>
+
+        pair.objectA + " / " +
+        pair.objectB + "\n" +
+        "Radius: " +
+        pair.radius.toFixed(9) + "\n" +
+        "Coverage: " + pair.coverage
+
+      ),
+
+      group.pairs.length > 5
+        ? "Additional pairs preserved in record."
+        : ""
+
+    ].join("\n");
+
+    container.appendChild(element);
+  }
+
+  if (result.groups.length === 0) {
+
+    container.textContent =
+      "No thresholds within requested range.";
+
+  } else if (result.groups.length > 50) {
+
+    const note = document.createElement("p");
+
+    note.textContent =
+      "Showing first 50 threshold groups. " +
+      "All pair thresholds retained in record.";
+
+    container.appendChild(note);
+  }
+
+  $("transitions").textContent =
+
+    "Detected transition intervals: " +
+    result.sweep.transitions.length +
+
+    "\n\n" +
+
+    result.sweep.transitions
+      .slice(0, 50)
+      .map(t =>
+
+        t.fromRadius.toFixed(6) +
+        " -> " +
+        t.toRadius.toFixed(6) +
+        "\n" +
+
+        Object.entries(t.changes)
+          .map(([type, change]) =>
+
+            type + ": " +
+            (change > 0 ? "+" : "") +
+            change
+
+          ).join("\n")
+
+      ).join("\n\n");
+
+  $("invariants").textContent =
+
+    result.invariants.map(item =>
+
+      item.name + ": " + item.value +
+      "\n" + item.classification +
+      "\nScope: " + item.scope
+
+    ).join("\n\n");
+
+  $("intelligence").textContent = [
+
+    "CALCULATED FINDINGS",
+
+    ...result.discoveries.map(item =>
+
+      item.title + "\n" +
+      item.description
+
+    ),
+
+    "PROPOSED HYPOTHESES",
+
+    ...result.hypotheses.map(item =>
+
+      item.statement +
+      "\nTest: " + item.proposedTest +
+      "\nCriterion: " +
+      item.acceptanceCriterion
+
+    ),
+
+    "SCIENTIFIC BOUNDARIES",
+
+    ...getScientificBoundaries()
+
+  ].join("\n\n");
+
+  $("performance").textContent = [
+
+    "Computation: " +
+
+      result.performance.computationMs
+        .toFixed(2) + " ms",
+
+    "Sweep pair evaluations: " +
+
+      result.performance.pairEvaluations,
+
+    "Effective sweep evaluations/sec: " +
+
+      result.performance
+        .sweepPairEvaluationsPerSecond
+        .toFixed(0),
+
+    "",
+
+    "Device-dependent measurement.",
+
+    "Rendering and storage time excluded."
+
+  ].join("\n");
+
+  $("researchPreview").value = "";
+}
+
+// 33 — Laboratory Initialization
+
+function initializeADI() {
+
+  try {
+
+    checkScientificStandard();
+
+    loadDiscoveryMemory();
+
+    $("runDiscovery").onclick =
+      executeInvestigation;
+
+    $("saveDiscovery").onclick =
+      saveScientificDiscovery;
+
+    $("copySummary").onclick =
+      copyDiscoverySummary;
+
+    setRunning(false);
+
+    setStatus(
+
+      "CG-ADI v0.1.0 initialized.\n" +
+
+      "CG-SDS v0.1.0 connected.\n" +
+
+      "Ready for autonomous investigation."
+
+    );
+
+  } catch (error) {
+
+    $("runDiscovery").disabled = true;
+
+    setStatus(
+      "Initialization failed: " + error.message
+    );
+  }
+}
+
+initializeADI();
+
+</script>
+</body>
+</html>
