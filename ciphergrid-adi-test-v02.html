@@ -1,0 +1,2368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+
+<title>CG-ADI v0.2.0 Verification Laboratory</title>
+
+<style>
+
+:root {
+  color-scheme: dark;
+  --background: #080c18;
+  --panel: #111827;
+  --border: #263449;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --accent: #38bdf8;
+  --pass: #22c55e;
+  --fail: #ef4444;
+  --pending: #f59e0b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 16px;
+  background: var(--background);
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+}
+
+main {
+  max-width: 1100px;
+  margin: auto;
+}
+
+h1 {
+  font-size: 24px;
+  color: var(--accent);
+}
+
+h2 {
+  font-size: 18px;
+}
+
+.subtitle {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.metric {
+  background: var(--background);
+  border: 1px solid var(--border);
+  padding: 14px;
+  border-radius: 8px;
+}
+
+.metric strong {
+  display: block;
+  font-size: 26px;
+  margin-top: 6px;
+}
+
+.pass {
+  color: var(--pass);
+}
+
+.fail {
+  color: var(--fail);
+}
+
+.pending {
+  color: var(--pending);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+button {
+  padding: 12px 16px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: #102438;
+  color: var(--text);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.test-card {
+  padding: 12px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+progress {
+  width: 100%;
+  height: 16px;
+  margin-top: 12px;
+  accent-color: var(--accent);
+}
+
+#status {
+  color: var(--accent);
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+@media (min-width: 700px) {
+  .metrics {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+</style>
+
+</head>
+
+<body>
+
+<main>
+
+<header>
+
+  <h1>CG-ADI Verification Laboratory</h1>
+
+  <p class="subtitle">
+    CipherGrid Adaptive Discovery Intelligence
+    <br>
+    Engine Version 0.2.0
+    <br>
+    Mathematical Verification Environment
+  </p>
+
+</header>
+
+<section class="panel">
+
+  <h2>Verification Dashboard</h2>
+
+  <div class="metrics">
+
+    <div class="metric">
+      Total Tests
+      <strong id="totalCount">18</strong>
+    </div>
+
+    <div class="metric">
+      Passed
+      <strong id="passCount"
+              class="pass">0</strong>
+    </div>
+
+    <div class="metric">
+      Failed
+      <strong id="failCount"
+              class="fail">0</strong>
+    </div>
+
+    <div class="metric">
+      Pending
+      <strong id="pendingCount"
+              class="pending">18</strong>
+    </div>
+
+  </div>
+
+  <progress id="testProgress"
+            value="0"
+            max="18"></progress>
+
+  <div id="status"
+       role="status"
+       aria-live="polite">
+    Awaiting verification.
+  </div>
+
+</section>
+
+<section class="panel">
+
+  <h2>Laboratory Controls</h2>
+
+  <div class="controls">
+
+    <button id="runTests" disabled>
+      Run Browser Tests
+    </button>
+
+    <button id="copyReport" disabled>
+      Copy Verification Report
+    </button>
+
+    <button id="resetTests" disabled>
+      Reset Laboratory
+    </button>
+
+  </div>
+
+</section>
+
+<section class="panel">
+
+  <h2>Engine Information</h2>
+
+  <pre id="engineInfo">
+Awaiting engine initialization.
+  </pre>
+
+</section>
+
+<section class="panel">
+
+  <h2>Individual Test Results</h2>
+
+  <div id="testResults"></div>
+
+</section>
+
+<section class="panel">
+
+  <h2>Verification Boundaries</h2>
+
+  <p class="subtitle">
+
+    Internal browser tests do not establish
+    independent scientific verification,
+    mathematical novelty or physical validation.
+
+  </p>
+
+</section>
+
+</main>
+
+<script src="ciphergrid-sds-v01.js"></script>
+
+<script src="ciphergrid-adi-engine-v02.js"></script>
+
+<script>
+
+"use strict";
+
+/*
+ * LABORATORY BLOCK 01 COMPLETE
+ */
+/*
+ * LABORATORY BLOCK 02
+ * Automated Testing Framework
+ */
+
+const LAB_VERSION = "0.2.0";
+
+const tests = [];
+
+let testResults = [];
+let running = false;
+
+const ui = {
+
+  total: document.getElementById("totalCount"),
+
+  passed: document.getElementById("passCount"),
+
+  failed: document.getElementById("failCount"),
+
+  pending: document.getElementById("pendingCount"),
+
+  progress: document.getElementById("testProgress"),
+
+  status: document.getElementById("status"),
+
+  engineInfo: document.getElementById("engineInfo"),
+
+  results: document.getElementById("testResults"),
+
+  run: document.getElementById("runTests"),
+
+  copy: document.getElementById("copyReport"),
+
+  reset: document.getElementById("resetTests")
+};
+
+function registerTest(id, name, execute = null) {
+
+  if (tests.some(test => test.id === id)) {
+
+    throw new Error(
+      "Duplicate test identifier: " + id
+    );
+  }
+
+  tests.push({
+    id,
+    name,
+    execute
+  });
+}
+
+function assert(condition, message) {
+
+  if (!condition) {
+
+    throw new Error(
+      message || "Assertion failed."
+    );
+  }
+}
+
+function assertEqual(actual, expected, message) {
+
+  if (actual !== expected) {
+
+    throw new Error(
+
+      (message || "Equality check failed.") +
+
+      " Expected: " +
+      JSON.stringify(expected) +
+
+      " Actual: " +
+      JSON.stringify(actual)
+    );
+  }
+}
+
+function assertNear(
+  actual,
+  expected,
+  allowedTolerance = 1e-9
+) {
+
+  assert(
+    Number.isFinite(actual) &&
+    Number.isFinite(expected) &&
+    Number.isFinite(allowedTolerance) &&
+    allowedTolerance >= 0,
+    "Invalid numerical comparison."
+  );
+
+  const discrepancy =
+    Math.abs(actual - expected);
+
+  if (discrepancy > allowedTolerance) {
+
+    throw new Error(
+
+      "Numerical comparison failed." +
+
+      " Expected: " + expected +
+
+      " Actual: " + actual +
+
+      " Discrepancy: " + discrepancy +
+
+      " Tolerance: " + allowedTolerance
+    );
+  }
+}
+
+function assertThrows(execute) {
+
+  let rejected = false;
+
+  try {
+
+    execute();
+
+  } catch (error) {
+
+    rejected = true;
+  }
+
+  assert(
+    rejected,
+    "Expected an error, but none occurred."
+  );
+}
+
+function baselineParameters(overrides = {}) {
+
+  return {
+
+    count: 10,
+
+    scale: 0.5,
+
+    angle: 180,
+
+    rotation: 0,
+
+    growth: 1,
+
+    radiusStart: 0.1,
+
+    radiusEnd: 0.5,
+
+    radiusStep: 0.01,
+
+    ...overrides
+  };
+}
+
+function requireEngine() {
+
+  assert(
+    typeof globalThis.CGADI !== "undefined",
+    "CG-ADI engine failed to load."
+  );
+
+  return globalThis.CGADI;
+}
+
+function updateDashboard() {
+
+  const passed = testResults.filter(
+    result => result.status === "PASS"
+  ).length;
+
+  const failed = testResults.filter(
+    result => result.status === "FAIL"
+  ).length;
+
+  const total = tests.length;
+
+  ui.total.textContent = total;
+
+  ui.passed.textContent = passed;
+
+  ui.failed.textContent = failed;
+
+  ui.pending.textContent =
+    total - passed - failed;
+
+  ui.progress.max = total || 1;
+
+  ui.progress.value = passed + failed;
+}
+
+function renderTestResults() {
+
+  ui.results.replaceChildren();
+
+  for (const result of testResults) {
+
+    const card =
+      document.createElement("article");
+
+    card.className = "test-card";
+
+    const heading =
+      document.createElement("strong");
+
+    heading.className =
+      result.status.toLowerCase();
+
+    heading.textContent =
+
+      result.id + " — " +
+      result.name + " — " +
+      result.status;
+
+    const details =
+      document.createElement("pre");
+
+    details.textContent = JSON.stringify({
+
+      durationMs: result.durationMs,
+
+      evidence: result.evidence,
+
+      error: result.error
+
+    }, null, 2);
+
+    card.append(heading, details);
+
+    ui.results.appendChild(card);
+  }
+}
+
+async function executeTest(test) {
+
+  if (typeof test.execute !== "function") {
+
+    return {
+
+      id: test.id,
+
+      name: test.name,
+
+      status: "PENDING",
+
+      durationMs: null,
+
+      evidence: null,
+
+      error: null
+    };
+  }
+
+  const start = performance.now();
+
+  try {
+
+    const evidence = await test.execute();
+
+    return {
+
+      id: test.id,
+
+      name: test.name,
+
+      status: "PASS",
+
+      durationMs:
+        performance.now() - start,
+
+      evidence: evidence ?? null,
+
+      error: null
+    };
+
+  } catch (error) {
+
+    return {
+
+      id: test.id,
+
+      name: test.name,
+
+      status: "FAIL",
+
+      durationMs:
+        performance.now() - start,
+
+      evidence: null,
+
+      error: String(
+        error.message || error
+      )
+    };
+  }
+}
+
+async function runAllTests() {
+
+  if (running) return;
+
+  running = true;
+
+  testResults = [];
+
+  ui.run.disabled = true;
+
+  ui.copy.disabled = true;
+
+  ui.reset.disabled = true;
+
+  updateDashboard();
+
+  renderTestResults();
+
+  try {
+
+    for (const test of tests) {
+
+      ui.status.textContent =
+        "Running " + test.id +
+        ": " + test.name;
+
+      await new Promise(
+        resolve => setTimeout(resolve, 25)
+      );
+
+      const result = await executeTest(test);
+
+      testResults.push(result);
+
+      updateDashboard();
+
+      renderTestResults();
+    }
+
+    ui.status.textContent =
+      "Browser verification run finished. " +
+      "Pending tests require further verification.";
+
+  } finally {
+
+    running = false;
+
+    ui.run.disabled = false;
+
+    ui.copy.disabled =
+      testResults.length === 0;
+
+    ui.reset.disabled = false;
+  }
+}
+
+/*
+ * LABORATORY BLOCK 02 COMPLETE
+ */
+/*
+ * LABORATORY BLOCK 03
+ * Mathematical Accuracy Tests
+ */
+
+let cachedBaseline = null;
+
+function getBaselineResult() {
+
+  if (cachedBaseline === null) {
+
+    cachedBaseline = requireEngine().run(
+      baselineParameters()
+    );
+  }
+
+  return cachedBaseline;
+}
+
+/*
+ * ADI2-T01
+ * Engine Initialization
+ */
+
+registerTest(
+  "ADI2-T01",
+  "Engine initialization",
+  () => {
+
+    const engine = requireEngine();
+
+    const info = engine.getEngineInfo();
+
+    assertEqual(info.version, "0.2.0");
+
+    assertEqual(info.module, "CG-ADI");
+
+    assertEqual(typeof engine.run, "function");
+
+    assertEqual(
+      typeof engine.runResearch,
+      "function"
+    );
+
+    return {
+      version: info.version,
+      module: info.module,
+      capabilities: info.capabilities.length
+    };
+  }
+);
+
+/*
+ * ADI2-T02
+ * Relationship Classification
+ */
+
+registerTest(
+  "ADI2-T02",
+  "Six relationship classifications",
+  () => {
+
+    const engine = requireEngine();
+
+    const cases = [
+
+      [0, 1, 1, "Coincident"],
+
+      [1, 1, 1, "Intersection"],
+
+      [2, 1, 1, "External Tangency"],
+
+      [1, 2, 1, "Internal Tangency"],
+
+      [0.5, 2, 1, "Containment"],
+
+      [3, 1, 1, "Separation"]
+    ];
+
+    const observations = [];
+
+    for (const [d, r1, r2, expected]
+         of cases) {
+
+      const actual =
+        engine.classifyRelationship(
+          d, r1, r2
+        );
+
+      assertEqual(actual, expected);
+
+      observations.push({
+        distance: d,
+        radiusA: r1,
+        radiusB: r2,
+        expected,
+        actual
+      });
+    }
+
+    return {
+      classificationsTested: cases.length,
+      observations
+    };
+  }
+);
+
+/*
+ * ADI2-T03
+ * Dual Formula Verification
+ */
+
+registerTest(
+  "ADI2-T03",
+  "Dual-formula distance agreement",
+  () => {
+
+    const engine = requireEngine();
+
+    const a = {
+      x: 3,
+      y: 0,
+      radialDistance: 3,
+      angle: 0
+    };
+
+    const b = {
+      x: 0,
+      y: 4,
+      radialDistance: 4,
+      angle: Math.PI / 2
+    };
+
+    const verification =
+      engine.verifyDistance(a, b);
+
+    assertNear(verification.cartesian, 5);
+
+    assertNear(verification.cosine, 5);
+
+    assertEqual(verification.passed, true);
+
+    const baseline = getBaselineResult();
+
+    assertEqual(
+      baseline.distanceVerification.passed,
+      45
+    );
+
+    assertEqual(
+      baseline.distanceVerification.failed,
+      0
+    );
+
+    return {
+
+      knownDistance: 5,
+
+      cartesian:
+        verification.cartesian,
+
+      cosine:
+        verification.cosine,
+
+      discrepancy:
+        verification.discrepancy,
+
+      baselinePairsVerified: 45,
+
+      maximumBaselineDiscrepancy:
+        baseline.distanceVerification
+          .maximumDiscrepancy
+    };
+  }
+);
+
+/*
+ * ADI2-T04
+ * Geometry and Pair Registry
+ */
+
+registerTest(
+  "ADI2-T04",
+  "Geometry and pair registry integrity",
+  () => {
+
+    const engine = requireEngine();
+
+    const objects = engine.generateGeometry(
+      baselineParameters()
+    );
+
+    const pairs =
+      engine.generatePairRegistry(objects);
+
+    assertEqual(objects.length, 10);
+
+    assertEqual(pairs.length, 45);
+
+    assertEqual(
+      new Set(objects.map(o => o.id)).size,
+      10
+    );
+
+    assertEqual(
+      new Set(pairs.map(p => p.id)).size,
+      45
+    );
+
+    const objectIds = new Set(
+      objects.map(o => o.id)
+    );
+
+    for (const pair of pairs) {
+
+      assert(
+        pair.indexA < pair.indexB,
+        "Invalid pair ordering."
+      );
+
+      assert(
+        objectIds.has(pair.objectA) &&
+        objectIds.has(pair.objectB),
+        "Unknown object reference."
+      );
+
+      assertNear(
+        pair.criticalRadius,
+        pair.distance / 2
+      );
+    }
+
+    assertNear(objects[0].x, 0);
+
+    assertNear(objects[0].y, 0);
+
+    assertNear(objects[1].x, -0.5);
+
+    assertNear(objects[1].y, 0);
+
+    return {
+      objects: objects.length,
+      uniquePairs: pairs.length,
+      expectedPairs: 45,
+      registryIntegrity: true
+    };
+  }
+);
+
+/*
+ * ADI2-T05
+ * Baseline Sweep Accuracy
+ */
+
+registerTest(
+  "ADI2-T05",
+  "Baseline sweep accuracy",
+  () => {
+
+    const result = getBaselineResult();
+
+    const sweep = result.sweep;
+
+    assertEqual(
+      sweep.evaluatedConfigurations,
+      41
+    );
+
+    assertEqual(
+      sweep.initialPairEvaluations,
+      1845
+    );
+
+    const first = sweep.configurations[0];
+
+    const last = sweep.configurations[
+      sweep.configurations.length - 1
+    ];
+
+    assertNear(first.radius, 0.1);
+
+    assertNear(last.radius, 0.5);
+
+    assertEqual(
+      first.relationshipCounts.Intersection,
+      2
+    );
+
+    assertEqual(
+      first.relationshipCounts.Separation,
+      43
+    );
+
+    assertEqual(
+      last.relationshipCounts.Intersection,
+      18
+    );
+
+    assertEqual(
+      last.relationshipCounts["External Tangency"],
+      2
+    );
+
+    assertEqual(
+      last.relationshipCounts.Separation,
+      25
+    );
+
+    for (const configuration
+         of sweep.configurations) {
+
+      const total = Object.values(
+        configuration.relationshipCounts
+      ).reduce((sum, value) => sum + value, 0);
+
+      assertEqual(total, 45);
+    }
+
+    return {
+
+      configurations: 41,
+
+      pairEvaluations: 1845,
+
+      firstSample: first,
+
+      lastSample: last
+    };
+  }
+);
+
+/*
+ * ADI2-T06
+ * Individual Pair Transitions
+ */
+
+registerTest(
+  "ADI2-T06",
+  "Individual pair transition tracking",
+  () => {
+
+    const result = getBaselineResult();
+
+    const events =
+      result.sweep.transitionIntervals
+        .flatMap(interval => interval.transitions);
+
+    const target = events.filter(
+      event =>
+        event.pairId === "CG-P-000-001"
+    );
+
+    assertEqual(target.length, 2);
+
+    assertEqual(
+      target[0].relationshipBefore,
+      "Separation"
+    );
+
+    assertEqual(
+      target[0].relationshipAfter,
+      "External Tangency"
+    );
+
+    assertNear(target[0].toRadius, 0.25);
+
+    assertEqual(
+      target[1].relationshipBefore,
+      "External Tangency"
+    );
+
+    assertEqual(
+      target[1].relationshipAfter,
+      "Intersection"
+    );
+
+    assertNear(target[1].toRadius, 0.26);
+
+    assertEqual(
+      events.length,
+      result.sweep.totalTransitions
+    );
+
+    return {
+
+      totalTransitions: events.length,
+
+      distinctAffectedPairs:
+        new Set(
+          events.map(event => event.pairId)
+        ).size,
+
+      verifiedPair: "CG-P-000-001",
+
+      verifiedTransitions: target
+    };
+  }
+);
+
+/*
+ * ADI2-T07
+ * Analytical Threshold Accuracy
+ */
+
+registerTest(
+  "ADI2-T07",
+  "Analytical threshold accuracy",
+  () => {
+
+    const result = getBaselineResult();
+
+    const coverage =
+      result.thresholdCoverage;
+
+    assertEqual(
+      coverage.totalThresholdPairs,
+      18
+    );
+
+    assertEqual(
+      coverage.sampledThresholdPairs,
+      3
+    );
+
+    assertEqual(
+      coverage.betweenSampleThresholdPairs,
+      15
+    );
+
+    assertEqual(
+      coverage.beyondLastSampleThresholdPairs,
+      0
+    );
+
+    const threshold =
+      coverage.thresholds.find(
+        item =>
+          item.pairId === "CG-P-000-001"
+      );
+
+    assert(
+      threshold !== undefined,
+      "Expected threshold missing."
+    );
+
+    assertNear(threshold.radius, 0.25);
+
+    assertEqual(
+      threshold.coverage,
+      "SAMPLED"
+    );
+
+    for (const item of coverage.thresholds) {
+
+      assertNear(
+        item.radius,
+        item.distance / 2
+      );
+    }
+
+    return {
+
+      analyticalThresholds: 18,
+
+      sampledThresholds: 3,
+
+      betweenSampleThresholds: 15,
+
+      verifiedThreshold: threshold
+    };
+  }
+);
+
+/*
+ * LABORATORY BLOCK 03 COMPLETE
+ */
+/*
+ * LABORATORY BLOCK 04
+ * Adaptive Investigation Tests
+ */
+
+/*
+ * ADI2-T08
+ * Adaptive Refinement
+ */
+
+registerTest(
+  "ADI2-T08",
+  "Adaptive refinement and threshold probes",
+  () => {
+
+    const result = getBaselineResult();
+
+    const completed =
+      result.followUp.completed;
+
+    const confirmed = completed.filter(
+      item =>
+        item.investigationStatus ===
+        "INTERNALLY_CONFIRMED"
+    );
+
+    assertEqual(confirmed.length, 18);
+
+    for (const item of confirmed) {
+
+      assertEqual(item.passed, true);
+
+      assertEqual(
+        item.observations.length,
+        3
+      );
+
+      assertEqual(
+        item.observations[0].relationship,
+        "Separation"
+      );
+
+      assertEqual(
+        item.observations[1].relationship,
+        "External Tangency"
+      );
+
+      assertEqual(
+        item.observations[2].relationship,
+        "Intersection"
+      );
+
+      assertEqual(
+        item.independentVerification,
+        false
+      );
+    }
+
+    const refinements = completed.filter(
+      item =>
+        item.investigationStatus ===
+        "REFINEMENT_EXECUTED"
+    );
+
+    assert(
+      refinements.length > 0,
+      "No adaptive refinement executed."
+    );
+
+    let refinedIntervals = 0;
+
+    for (const item of refinements) {
+
+      assert(
+        item.findings.length > 0,
+        "Missing refinement findings."
+      );
+
+      for (const finding of item.findings) {
+
+        assert(
+          finding.intervalWidth < 0.01,
+          "Interval was not refined."
+        );
+
+        assert(
+          finding.refinementDepth <= 6,
+          "Refinement depth exceeded."
+        );
+
+        refinedIntervals++;
+      }
+    }
+
+    return {
+
+      confirmedThresholds:
+        confirmed.length,
+
+      executedRefinements:
+        refinements.length,
+
+      refinedIntervals,
+
+      independentVerification: false
+    };
+  }
+);
+
+/*
+ * ADI2-T09
+ * Computational Budget
+ */
+
+registerTest(
+  "ADI2-T09",
+  "Computational budget enforcement",
+  () => {
+
+    const engine = requireEngine();
+
+    const result = getBaselineResult();
+
+    const limits =
+      engine.getEngineInfo().limits;
+
+    const performance =
+      result.performance;
+
+    assert(
+      performance.totalBudgetedEvaluations <=
+        limits.maxPairEvaluations,
+      "Evaluation budget exceeded."
+    );
+
+    assertEqual(
+
+      performance.totalBudgetedEvaluations +
+      performance.remainingEvaluationBudget,
+
+      limits.maxPairEvaluations
+    );
+
+    assert(
+      performance.totalBudgetedEvaluations >
+        performance.initialPairEvaluations,
+      "Follow-up evaluations not recorded."
+    );
+
+    assertThrows(() => {
+
+      engine.validateInvestigationParameters(
+        baselineParameters({
+
+          count: 217,
+
+          radiusStart: 0.1,
+
+          radiusEnd: 1,
+
+          radiusStep: 0.001
+        })
+      );
+    });
+
+    return {
+
+      maximumBudget:
+        limits.maxPairEvaluations,
+
+      initialEvaluations:
+        performance.initialPairEvaluations,
+
+      totalBudgetedEvaluations:
+        performance.totalBudgetedEvaluations,
+
+      remainingBudget:
+        performance.remainingEvaluationBudget,
+
+      excessiveWorkloadRejected: true
+    };
+  }
+);
+
+/*
+ * ADI2-T10
+ * Deferred Investigations
+ */
+
+registerTest(
+  "ADI2-T10",
+  "Deferred investigation tracking",
+  () => {
+
+    const result = getBaselineResult();
+
+    const followUp = result.followUp;
+
+    const limit =
+      requireEngine()
+        .getEngineInfo()
+        .limits
+        .maxFollowUpInvestigations;
+
+    assert(
+      followUp.queuedInvestigations > limit,
+      "Baseline did not exercise queue limit."
+    );
+
+    assertEqual(
+      followUp.attemptedInvestigations,
+      limit
+    );
+
+    assertEqual(
+
+      followUp.completedInvestigations +
+      followUp.deferredInvestigations,
+
+      followUp.queuedInvestigations
+    );
+
+    assert(
+      followUp.deferredInvestigations > 0,
+      "Expected deferred investigations."
+    );
+
+    assertEqual(
+      followUp.queueExhausted,
+      false
+    );
+
+    for (const item of followUp.deferred) {
+
+      assert(
+
+        item.investigationStatus ===
+          "FOLLOW_UP_LIMIT_REACHED" ||
+
+        item.investigationStatus ===
+          "BUDGET_LIMIT_REACHED",
+
+        "Invalid deferred investigation status."
+      );
+    }
+
+    assertEqual(
+
+      result.intelligence
+        .investigationStatus
+        .investigationStatus,
+
+      "FURTHER_INVESTIGATION_REQUIRED"
+    );
+
+    return {
+
+      queued:
+        followUp.queuedInvestigations,
+
+      attempted:
+        followUp.attemptedInvestigations,
+
+      completed:
+        followUp.completedInvestigations,
+
+      deferred:
+        followUp.deferredInvestigations,
+
+      queueExhausted:
+        followUp.queueExhausted
+    };
+  }
+);
+
+/*
+ * ADI2-T11
+ * Uniform Scaling
+ */
+
+registerTest(
+  "ADI2-T11",
+  "Uniform geometric scaling",
+  () => {
+
+    const engine = requireEngine();
+
+    const original = getBaselineResult();
+
+    const scaled = engine.run(
+      baselineParameters({
+
+        scale: 1,
+
+        radiusStart: 0.2,
+
+        radiusEnd: 1,
+
+        radiusStep: 0.02
+      })
+    );
+
+    assertEqual(
+
+      scaled.sweep.evaluatedConfigurations,
+
+      original.sweep.evaluatedConfigurations
+    );
+
+    assertEqual(
+      scaled.pairs.length,
+      original.pairs.length
+    );
+
+    for (let i = 0;
+         i < original.pairs.length;
+         i++) {
+
+      const a = original.pairs[i];
+
+      const b = scaled.pairs[i];
+
+      assertEqual(a.id, b.id);
+
+      assertNear(
+        b.distance,
+        a.distance * 2
+      );
+
+      assertNear(
+        b.criticalRadius,
+        a.criticalRadius * 2
+      );
+    }
+
+    for (let i = 0;
+         i < original.sweep.configurations.length;
+         i++) {
+
+      const a =
+        original.sweep.configurations[i];
+
+      const b =
+        scaled.sweep.configurations[i];
+
+      assertNear(
+        b.radius,
+        a.radius * 2
+      );
+
+      for (const name of
+           Object.keys(a.relationshipCounts)) {
+
+        assertEqual(
+
+          b.relationshipCounts[name],
+
+          a.relationshipCounts[name]
+        );
+      }
+    }
+
+    assertEqual(
+
+      scaled.thresholdCoverage.totalThresholdPairs,
+
+      original.thresholdCoverage.totalThresholdPairs
+    );
+
+    return {
+
+      scalingFactor: 2,
+
+      correspondingPairs:
+        original.pairs.length,
+
+      correspondingConfigurations:
+        original.sweep.evaluatedConfigurations,
+
+      relationshipCountsPreserved: true,
+
+      thresholdsScaledProportionally: true,
+
+      scope: "TESTED_PARAMETERS"
+    };
+  }
+);
+
+/*
+ * ADI2-T12
+ * Angular Reflection
+ */
+
+registerTest(
+  "ADI2-T12",
+  "Angular reflection consistency",
+  () => {
+
+    const engine = requireEngine();
+
+    const left = engine.run(
+      baselineParameters({
+        angle: 179
+      })
+    );
+
+    const right = engine.run(
+      baselineParameters({
+        angle: 181
+      })
+    );
+
+    assertEqual(
+      left.pairs.length,
+      right.pairs.length
+    );
+
+    let maximumDiscrepancy = 0;
+
+    for (let i = 0;
+         i < left.pairs.length;
+         i++) {
+
+      const a = left.pairs[i];
+
+      const b = right.pairs[i];
+
+      assertEqual(a.id, b.id);
+
+      assertNear(
+        a.distance,
+        b.distance
+      );
+
+      maximumDiscrepancy = Math.max(
+
+        maximumDiscrepancy,
+
+        Math.abs(a.distance - b.distance)
+      );
+    }
+
+    for (let i = 0;
+         i < left.sweep.configurations.length;
+         i++) {
+
+      const a =
+        left.sweep.configurations[i];
+
+      const b =
+        right.sweep.configurations[i];
+
+      for (const name of
+           Object.keys(a.relationshipCounts)) {
+
+        assertEqual(
+
+          a.relationshipCounts[name],
+
+          b.relationshipCounts[name]
+        );
+      }
+    }
+
+    assertEqual(
+      left.thresholdCoverage.totalThresholdPairs,
+      17
+    );
+
+    assertEqual(
+      right.thresholdCoverage.totalThresholdPairs,
+      17
+    );
+
+    return {
+
+      angleA: 179,
+
+      angleB: 181,
+
+      correspondingPairs:
+        left.pairs.length,
+
+      maximumDiscrepancy,
+
+      thresholdPairsA:
+        left.thresholdCoverage.totalThresholdPairs,
+
+      thresholdPairsB:
+        right.thresholdCoverage.totalThresholdPairs,
+
+      reflectionConsistency: true,
+
+      exactSymbolicProof: false
+    };
+  }
+);
+
+/*
+ * LABORATORY BLOCK 04 COMPLETE
+ */
+/*
+ * LABORATORY BLOCK 05
+ * Scientific Integrity and Performance
+ */
+
+/*
+ * ADI2-T13
+ * Scientific Intelligence
+ */
+
+registerTest(
+  "ADI2-T13",
+  "Scientific intelligence integrity",
+  () => {
+
+    const result = getBaselineResult();
+
+    const intelligence =
+      result.intelligence;
+
+    assertEqual(
+      intelligence.invariants.length,
+      5
+    );
+
+    assertEqual(
+      intelligence.thresholdConcentration
+        .distinctThresholdGroups,
+      16
+    );
+
+    assertEqual(
+      intelligence.thresholdConcentration
+        .maximumAffectedPairs,
+      2
+    );
+
+    assertEqual(
+      intelligence.anomalies.length,
+      0
+    );
+
+    assert(
+      result.discoveries.length > 0,
+      "No discoveries generated."
+    );
+
+    assert(
+      result.hypotheses.length > 0,
+      "No hypotheses generated."
+    );
+
+    assertEqual(
+      result.scientificVerification,
+      "UNVERIFIED"
+    );
+
+    assertEqual(
+      result.physicalValidation,
+      false
+    );
+
+    assertEqual(
+      result.noveltyEstablished,
+      false
+    );
+
+    for (const hypothesis of result.hypotheses) {
+
+      assertEqual(
+        hypothesis.status,
+        "UNTESTED"
+      );
+    }
+
+    return {
+
+      invariants:
+        intelligence.invariants.length,
+
+      thresholdGroups:
+        intelligence.thresholdConcentration
+          .distinctThresholdGroups,
+
+      anomalies:
+        intelligence.anomalies.length,
+
+      discoveries:
+        result.discoveries.length,
+
+      hypotheses:
+        result.hypotheses.length,
+
+      scientificVerification:
+        result.scientificVerification,
+
+      physicalValidation: false,
+
+      noveltyEstablished: false
+    };
+  }
+);
+
+/*
+ * ADI2-T14
+ * CG-SDS Integration
+ */
+
+registerTest(
+  "ADI2-T14",
+  "CG-SDS research record compatibility",
+  () => {
+
+    const engine = requireEngine();
+
+    assert(
+      typeof globalThis.CGSDS !== "undefined",
+      "CG-SDS dependency failed to load."
+    );
+
+    const research =
+      engine.createResearchRecord(
+        getBaselineResult()
+      );
+
+    assertEqual(
+      research.validation.valid,
+      true
+    );
+
+    const record = research.record;
+
+    assertEqual(
+      record.standard,
+      "CG-SDS"
+    );
+
+    assertEqual(
+      record.module,
+      "CG-ADI"
+    );
+
+    assertEqual(
+      record.domain,
+      "MATHEMATICAL"
+    );
+
+    assertEqual(
+      record.geometry.objects.length,
+      10
+    );
+
+    assertEqual(
+      record.geometry.relationships.length,
+      45
+    );
+
+    assertEqual(
+      record.verification.status,
+      "UNVERIFIED"
+    );
+
+    const serialized =
+      JSON.stringify(record);
+
+    const restored =
+      JSON.parse(serialized);
+
+    const validation =
+      globalThis.CGSDS
+        .validateResearchRecord(restored);
+
+    assertEqual(validation.valid, true);
+
+    assertEqual(
+      restored.id,
+      record.id
+    );
+
+    assertEqual(
+      restored.adiAnalysis.engineVersion,
+      "0.2.0"
+    );
+
+    return {
+
+      recordId: record.id,
+
+      schemaVersion:
+        record.schemaVersion,
+
+      schemaValidation: true,
+
+      jsonRoundTrip: true,
+
+      serializedCharacters:
+        serialized.length,
+
+      warnings:
+        validation.warnings,
+
+      persistentStorageTested: false
+    };
+  }
+);
+
+/*
+ * ADI2-T15
+ * Invalid Parameter Rejection
+ */
+
+registerTest(
+  "ADI2-T15",
+  "Invalid parameter rejection",
+  () => {
+
+    const engine = requireEngine();
+
+    const invalidCases = [
+
+      { count: 1 },
+
+      { count: 218 },
+
+      { count: 10.5 },
+
+      { scale: 0 },
+
+      { scale: Infinity },
+
+      { angle: -1 },
+
+      { angle: 361 },
+
+      { growth: 0 },
+
+      { rotation: 361 },
+
+      { radiusStart: 0 },
+
+      { radiusEnd: 0.05 },
+
+      { radiusStep: 0 },
+
+      { radiusStep: NaN },
+
+      { radiusEnd: 11 },
+
+      { radiusStep: 0.00000001 }
+    ];
+
+    for (const overrides of invalidCases) {
+
+      assertThrows(() => {
+
+        engine.validateInvestigationParameters(
+          baselineParameters(overrides)
+        );
+      });
+    }
+
+    assertThrows(() => {
+
+      engine.classifyRelationship(
+        -1, 1, 1
+      );
+    });
+
+    assertThrows(() => {
+
+      engine.classifyRelationship(
+        1, 0, 1
+      );
+    });
+
+    return {
+
+      invalidParameterCases:
+        invalidCases.length,
+
+      invalidRelationshipCases: 2,
+
+      totalRejected:
+        invalidCases.length + 2
+    };
+  }
+);
+
+/*
+ * ADI2-T16
+ * Maximum Object Count and Performance
+ */
+
+registerTest(
+  "ADI2-T16",
+  "Maximum object count and performance",
+  () => {
+
+    const engine = requireEngine();
+
+    const start = performance.now();
+
+    const result = engine.run(
+
+      baselineParameters({
+
+        count: 217,
+
+        angle: 137.50776405003785,
+
+        radiusStart: 0.1,
+
+        radiusEnd: 0.2,
+
+        radiusStep: 0.1
+      })
+    );
+
+    const elapsed =
+      performance.now() - start;
+
+    assertEqual(
+      result.objects.length,
+      217
+    );
+
+    assertEqual(
+      result.pairs.length,
+      23436
+    );
+
+    assertEqual(
+      result.sweep.evaluatedConfigurations,
+      2
+    );
+
+    assertEqual(
+      result.sweep.initialPairEvaluations,
+      46872
+    );
+
+    assertEqual(
+      result.distanceVerification.failed,
+      0
+    );
+
+    for (const configuration
+         of result.sweep.configurations) {
+
+      const total = Object.values(
+        configuration.relationshipCounts
+      ).reduce(
+        (sum, value) => sum + value,
+        0
+      );
+
+      assertEqual(total, 23436);
+
+      assertEqual(
+        configuration.relationshipCounts
+          .Separation,
+        23436
+      );
+    }
+
+    return {
+
+      objects: 217,
+
+      uniquePairs: 23436,
+
+      configurations: 2,
+
+      initialPairEvaluations: 46872,
+
+      elapsedMs: elapsed,
+
+      initialEvaluationsPerSecond:
+
+        elapsed > 0
+          ? 46872 / (elapsed / 1000)
+          : null,
+
+      maximumObjectCountTested: true,
+
+      maximumEvaluationBudgetTested: false
+    };
+  }
+);
+
+/*
+ * ADI2-T17
+ * Independent Python Verification
+ */
+
+registerTest(
+
+  "ADI2-T17",
+
+  "Independent Python verification",
+
+  null
+);
+
+/*
+ * ADI2-T18
+ * Backward Compatibility
+ */
+
+registerTest(
+  "ADI2-T18",
+  "CG-SDS compatibility and storage isolation",
+  () => {
+
+    const sds = globalThis.CGSDS;
+
+    assert(
+      typeof sds !== "undefined",
+      "CG-SDS dependency unavailable."
+    );
+
+    assertEqual(
+      sds.VERSION,
+      "0.1.0"
+    );
+
+    const keys = [
+
+      "ciphergrid-g03-experiments",
+
+      "ciphergrid-g02-experiments",
+
+      "ciphergrid-cg003-experiments",
+
+      "ciphergrid-adi-discoveries"
+    ];
+
+    const before = keys.map(
+      key => localStorage.getItem(key)
+    );
+
+    const research =
+      requireEngine().runResearch(
+        baselineParameters()
+      );
+
+    assertEqual(
+      research.validation.valid,
+      true
+    );
+
+    const after = keys.map(
+      key => localStorage.getItem(key)
+    );
+
+    for (let i = 0; i < keys.length; i++) {
+
+      assertEqual(
+
+        before[i],
+
+        after[i],
+
+        "Existing storage modified: " +
+          keys[i]
+      );
+    }
+
+    return {
+
+      sdsVersion: sds.VERSION,
+
+      storageKeysChecked:
+        keys.length,
+
+      existingStoragePreserved: true,
+
+      researchRecordCreated: true,
+
+      fullLegacyApplicationTested: false
+    };
+  }
+);
+
+/*
+ * LABORATORY BLOCK 05 COMPLETE
+ */
+/*
+ * LABORATORY BLOCK 06
+ * Reporting and Initialization
+ */
+
+function createVerificationReport() {
+
+  const passed = testResults.filter(
+    item => item.status === "PASS"
+  ).length;
+
+  const failed = testResults.filter(
+    item => item.status === "FAIL"
+  ).length;
+
+  const pending =
+    tests.length - passed - failed;
+
+  return {
+
+    platform: "CipherGrid",
+
+    module: "CG-ADI",
+
+    laboratoryVersion: LAB_VERSION,
+
+    engineVersion:
+      globalThis.CGADI?.VERSION ?? null,
+
+    reportTimestamp:
+      new Date().toISOString(),
+
+    verificationSummary: {
+
+      totalTests: tests.length,
+
+      passed,
+
+      failed,
+
+      pending,
+
+      browserVerificationStatus:
+
+        failed > 0
+          ? "FAILED"
+          : pending > 0
+            ? "INCOMPLETE"
+            : "PASSED"
+    },
+
+    verificationResults: testResults,
+
+    independentVerification: false,
+
+    scientificVerification: "UNVERIFIED",
+
+    physicalValidation: false,
+
+    noveltyEstablished: false,
+
+    verificationBoundaries: [
+
+      "Browser tests establish internal consistency.",
+
+      "Independent Python verification is separate.",
+
+      "Numerical agreement is not formal proof.",
+
+      "Maximum evaluation budget remains untested.",
+
+      "No physical validation is established."
+    ]
+  };
+}
+
+async function copyVerificationReport() {
+
+  const report = JSON.stringify(
+
+    createVerificationReport(),
+
+    null,
+
+    2
+  );
+
+  try {
+
+    await navigator.clipboard.writeText(
+      report
+    );
+
+    ui.status.textContent =
+      "Verification report copied.";
+
+  } catch (error) {
+
+    const field =
+      document.createElement("textarea");
+
+    field.value = report;
+
+    field.readOnly = true;
+
+    field.style.width = "100%";
+
+    field.style.height = "240px";
+
+    field.setAttribute(
+      "aria-label",
+      "Verification report"
+    );
+
+    ui.results.prepend(field);
+
+    field.focus();
+
+    field.select();
+
+    ui.status.textContent =
+      "Automatic copying unavailable. " +
+      "Copy the selected report manually.";
+  }
+}
+
+function resetLaboratory() {
+
+  if (running) return;
+
+  cachedBaseline = null;
+
+  testResults = tests.map(test => ({
+
+    id: test.id,
+
+    name: test.name,
+
+    status: "PENDING",
+
+    durationMs: null,
+
+    evidence: null,
+
+    error: null
+  }));
+
+  updateDashboard();
+
+  renderTestResults();
+
+  ui.copy.disabled = true;
+
+  ui.status.textContent =
+    "Laboratory reset. Ready for verification.";
+}
+
+function initializeLaboratory() {
+
+  try {
+
+    assertEqual(
+      tests.length,
+      18,
+      "Incomplete test registry."
+    );
+
+    const engine = requireEngine();
+
+    assertEqual(
+      engine.VERSION,
+      "0.2.0"
+    );
+
+    assert(
+
+      typeof globalThis.CGSDS !== "undefined",
+
+      "CG-SDS dependency failed to load."
+    );
+
+    const info = {
+
+      engine: engine.getEngineInfo(),
+
+      laboratoryVersion: LAB_VERSION,
+
+      registeredTests: tests.length,
+
+      sdsVersion:
+        globalThis.CGSDS.VERSION,
+
+      independentVerification: false
+    };
+
+    ui.engineInfo.textContent =
+      JSON.stringify(info, null, 2);
+
+    ui.run.addEventListener(
+      "click",
+      async () => {
+
+        if (running) return;
+
+        cachedBaseline = null;
+
+        await runAllTests();
+      }
+    );
+
+    ui.copy.addEventListener(
+
+      "click",
+
+      copyVerificationReport
+    );
+
+    ui.reset.addEventListener(
+
+      "click",
+
+      resetLaboratory
+    );
+
+    resetLaboratory();
+
+    ui.run.disabled = false;
+
+    ui.reset.disabled = false;
+
+    ui.status.textContent =
+      "Engine initialized. " +
+      "18 verification tests registered.";
+
+  } catch (error) {
+
+    ui.status.textContent =
+      "Initialization failed: " +
+      String(error.message || error);
+
+    ui.engineInfo.textContent =
+      String(error.stack || error);
+
+    ui.run.disabled = true;
+
+    ui.copy.disabled = true;
+
+    ui.reset.disabled = true;
+  }
+}
+
+initializeLaboratory();
+
+/*
+ * LABORATORY BLOCK 06 COMPLETE
+ * END OF CG-ADI VERIFICATION LABORATORY
+ */
+
+</script>
+
+</body>
+
+</html>
