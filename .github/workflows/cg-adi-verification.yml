@@ -1,0 +1,36 @@
+name: CG-ADI Independent Verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  independent-verification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout CipherGrid
+        uses: actions/checkout@v4
+
+      - name: Configure Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate Python syntax
+        run: python -m py_compile ciphergrid-adi-verify-v02.py
+
+      - name: Execute independent verification
+        run: python ciphergrid-adi-verify-v02.py
+
+      - name: Preserve scientific verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cg-adi-verification-report-v02
+          path: ciphergrid-adi-verification-report-v02.json
+          if-no-files-found: warn
+          retention-days: 90
