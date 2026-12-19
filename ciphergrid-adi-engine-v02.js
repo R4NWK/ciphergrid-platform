@@ -1009,6 +1009,30 @@ const CGADI = (() => {
       radiusEnd,
       radiusStep
     } = parameters;
+    if (![parameters.scale,
+          parameters.angle,
+          parameters.rotation,
+          parameters.growth]
+        .every(Number.isFinite)) {
+
+      throw new Error(
+        "Invalid geometry parameters."
+      );
+    }
+
+    if (parameters.scale < 0.01 ||
+        parameters.scale > 10 ||
+        parameters.angle < 0 ||
+        parameters.angle > 360 ||
+        parameters.rotation < 0 ||
+        parameters.rotation > 360 ||
+        parameters.growth < 0.25 ||
+        parameters.growth > 2) {
+
+      throw new Error(
+        "Geometry outside supported limits."
+      );
+    }
 
     if (!Number.isInteger(count) ||
         count < 2 ||
@@ -1382,7 +1406,520 @@ const CGADI = (() => {
       independentVerification: false
     };
   }
-3
+  /*
+   * BLOCK 06
+   * Scientific Intelligence
+   */
+
+  function analyzeRelationshipRanges(configurations) {
+
+    return RELATIONSHIPS.map(name => {
+
+      let minimum = Infinity;
+      let maximum = -Infinity;
+
+      let minimumRadius = null;
+      let maximumRadius = null;
+
+      let increasing = false;
+      let decreasing = false;
+      let previous = null;
+
+      for (const configuration of configurations) {
+
+        const value =
+          configuration.relationshipCounts[name];
+
+        if (value < minimum) {
+
+          minimum = value;
+          minimumRadius = configuration.radius;
+        }
+
+        if (value > maximum) {
+
+          maximum = value;
+          maximumRadius = configuration.radius;
+        }
+
+        if (previous !== null) {
+
+          if (value > previous) increasing = true;
+
+          if (value < previous) decreasing = true;
+        }
+
+        previous = value;
+      }
+
+      const behavior =
+
+        !increasing && !decreasing
+          ? "CONSTANT"
+
+          : increasing && decreasing
+            ? "NON_MONOTONIC"
+
+            : increasing
+              ? "NON_DECREASING"
+
+              : "NON_INCREASING";
+
+      return {
+
+        relationship: name,
+
+        minimum,
+        maximum,
+
+        minimumRadius,
+        maximumRadius,
+
+        variation: maximum - minimum,
+
+        invariant: minimum === maximum,
+
+        behavior,
+
+        observations: configurations.length,
+
+        scope: "SAMPLED_CONFIGURATIONS"
+      };
+    });
+  }
+
+  function detectInvariants(result, ranges) {
+
+    const invariants = [
+
+      {
+
+        name: "Object Count",
+
+        value: result.objects.length,
+
+        type: "FIXED_PARAMETER",
+
+        scope: "CURRENT_INVESTIGATION"
+      },
+
+      {
+
+        name: "Unique Pair Count",
+
+        value: result.pairs.length,
+
+        equation: "N * (N - 1) / 2",
+
+        type: "COMBINATORIAL_INVARIANT",
+
+        scope: "CURRENT_INVESTIGATION"
+      }
+    ];
+
+    for (const range of ranges) {
+
+      if (!range.invariant) continue;
+
+      invariants.push({
+
+        name: range.relationship,
+
+        value: range.minimum,
+
+        type: "OBSERVED_INVARIANT",
+
+        scope: "SAMPLED_CONFIGURATIONS",
+
+        observations: range.observations,
+
+        radiusStart:
+          result.sweep.firstSampleRadius,
+
+        radiusEnd:
+          result.sweep.lastSampleRadius
+      });
+    }
+
+    return invariants;
+  }
+
+  function analyzeThresholdConcentration(thresholds) {
+
+    const groups = [];
+
+    const sorted = [...thresholds].sort(
+      (a, b) => a.radius - b.radius
+    );
+
+    for (const threshold of sorted) {
+
+      const last = groups[groups.length - 1];
+
+      if (
+
+        last &&
+
+        Math.abs(last.radius - threshold.radius) <=
+
+          tolerance(last.radius, threshold.radius)
+
+      ) {
+
+        last.pairs.push(threshold.pairId);
+
+        last.affectedPairs++;
+
+      } else {
+
+        groups.push({
+
+          radius: threshold.radius,
+
+          affectedPairs: 1,
+
+          pairs: [threshold.pairId]
+        });
+      }
+    }
+
+    const maximumAffectedPairs = groups.reduce(
+
+      (maximum, group) => Math.max(
+        maximum,
+        group.affectedPairs
+      ),
+
+      0
+    );
+
+    return {
+
+      totalThresholdPairs: thresholds.length,
+
+      distinctThresholdGroups: groups.length,
+
+      maximumAffectedPairs,
+
+      concentratedGroups: groups.filter(
+        group => group.affectedPairs > 1
+      ),
+
+      groups,
+
+      groupingMethod: "NUMERICAL_TOLERANCE",
+
+      exactEqualityProven: false
+    };
+  }
+
+  function analyzeSensitivity(intervals) {
+
+    let highestSensitivity = null;
+
+    let maximumAffectedPairs = 0;
+
+    for (const interval of intervals) {
+
+      if (Number.isFinite(interval.sensitivity)) {
+
+        highestSensitivity =
+          highestSensitivity === null
+
+            ? interval.sensitivity
+
+            : Math.max(
+                highestSensitivity,
+                interval.sensitivity
+              );
+      }
+
+      maximumAffectedPairs = Math.max(
+
+        maximumAffectedPairs,
+
+        interval.affectedPairs
+      );
+    }
+
+    return {
+
+      highestSensitivity,
+
+      highestSensitivityIntervals:
+
+        highestSensitivity === null
+
+          ? []
+
+          : intervals.filter(interval =>
+
+              Number.isFinite(interval.sensitivity) &&
+
+              Math.abs(
+                interval.sensitivity -
+                highestSensitivity
+              ) <= tolerance(
+                interval.sensitivity,
+                highestSensitivity
+              )
+            ),
+
+      maximumAffectedPairs,
+
+      concentratedIntervals: intervals.filter(
+        interval => interval.affectedPairs > 1
+      ),
+
+      classification: "SAMPLE_DEPENDENT",
+
+      physicalSensitivityEstablished: false
+    };
+  }
+
+  /*
+   * BLOCK 06 — PART A COMPLETE
+   */
+  /*
+   * BLOCK 06 — PART B
+   * Anomaly and Investigation Intelligence
+   */
+
+  function detectScientificAnomalies(result, ranges) {
+
+    const anomalies = [];
+
+    for (const configuration
+         of result.sweep.configurations) {
+
+      const total = Object.values(
+        configuration.relationshipCounts
+      ).reduce((sum, value) => sum + value, 0);
+
+      if (total !== result.pairs.length) {
+
+        anomalies.push({
+
+          type: "PAIR_COUNT_DISCREPANCY",
+
+          severity: "CRITICAL",
+
+          radius: configuration.radius,
+
+          expected: result.pairs.length,
+
+          actual: total
+        });
+      }
+    }
+
+    if (!result.distanceVerification.integrity) {
+
+      anomalies.push({
+
+        type: "DISTANCE_VERIFICATION_FAILURE",
+
+        severity: "CRITICAL",
+
+        failedPairs:
+          result.distanceVerification.failed
+      });
+    }
+
+    const intersection = ranges.find(
+      range => range.relationship === "Intersection"
+    );
+
+    const separation = ranges.find(
+      range => range.relationship === "Separation"
+    );
+
+    if (
+
+      intersection &&
+
+      (
+        intersection.behavior === "NON_INCREASING" ||
+        intersection.behavior === "NON_MONOTONIC"
+      )
+
+    ) {
+
+      anomalies.push({
+
+        type: "UNEXPECTED_INTERSECTION_BEHAVIOR",
+
+        severity: "REVIEW_REQUIRED",
+
+        behavior: intersection.behavior
+      });
+    }
+
+    if (
+
+      separation &&
+
+      (
+        separation.behavior === "NON_DECREASING" ||
+        separation.behavior === "NON_MONOTONIC"
+      )
+
+    ) {
+
+      anomalies.push({
+
+        type: "UNEXPECTED_SEPARATION_BEHAVIOR",
+
+        severity: "REVIEW_REQUIRED",
+
+        behavior: separation.behavior
+      });
+    }
+
+    for (const item of result.followUp.completed) {
+
+      if (
+
+        item.investigationStatus ===
+          "DISCREPANCY_DETECTED" ||
+
+        item.investigationStatus ===
+          "PAIR_NOT_FOUND"
+
+      ) {
+
+        anomalies.push({
+
+          type: item.investigationStatus,
+
+          severity: "REVIEW_REQUIRED",
+
+          pairId: item.pairId,
+
+          evidence: item
+        });
+      }
+    }
+
+    return anomalies;
+  }
+
+  function summarizeInvestigationStatus(result) {
+
+    let confirmedThresholds = 0;
+
+    const unresolved = [];
+
+    for (const item of result.followUp.completed) {
+
+      if (
+
+        item.investigationStatus ===
+          "INTERNALLY_CONFIRMED"
+
+      ) {
+
+        confirmedThresholds++;
+
+      } else if (
+
+        item.investigationStatus ===
+          "REFINEMENT_EXECUTED"
+
+      ) {
+
+        for (const finding of item.findings) {
+
+          if (
+
+            finding.investigationStatus !==
+              "RESOLUTION_REACHED"
+
+          ) {
+
+            unresolved.push(finding);
+          }
+        }
+
+      } else {
+
+        unresolved.push(item);
+      }
+    }
+
+    for (const item of result.followUp.deferred) {
+
+      unresolved.push(item);
+    }
+
+    return {
+
+      confirmedThresholds,
+
+      unresolvedCount: unresolved.length,
+
+      unresolved,
+
+      investigationStatus:
+
+        unresolved.length === 0
+
+          ? "INTERNAL_INVESTIGATION_COMPLETE"
+
+          : "FURTHER_INVESTIGATION_REQUIRED",
+
+      independentVerification: false
+    };
+  }
+
+  function generateScientificIntelligence(result) {
+
+    const relationshipRanges =
+      analyzeRelationshipRanges(
+        result.sweep.configurations
+      );
+
+    return {
+
+      relationshipRanges,
+
+      invariants:
+        detectInvariants(
+          result,
+          relationshipRanges
+        ),
+
+      thresholdConcentration:
+        analyzeThresholdConcentration(
+          result.thresholdCoverage.thresholds
+        ),
+
+      sensitivity:
+        analyzeSensitivity(
+          result.sweep.transitionIntervals
+        ),
+
+      anomalies:
+        detectScientificAnomalies(
+          result,
+          relationshipRanges
+        ),
+
+      investigationStatus:
+        summarizeInvestigationStatus(result),
+
+      scientificVerification: "UNVERIFIED",
+
+      physicalValidation: false,
+
+      noveltyEstablished: false
+    };
+  }
+
+  /*
+   * BLOCK 06 — PART B COMPLETE
+   * END OF SCIENTIFIC INTELLIGENCE
+   */
   /*
    * BLOCK 07
    * Scientific Evidence and Discovery Intelligence
