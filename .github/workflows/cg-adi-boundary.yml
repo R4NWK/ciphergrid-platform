@@ -1,0 +1,39 @@
+name: CG-ADI Boundary Verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  boundary-verification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout CipherGrid
+        uses: actions/checkout@v4
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Validate engine syntax
+        run: node --check ciphergrid-adi-engine-v02.js
+
+      - name: Validate boundary laboratory syntax
+        run: node --check ciphergrid-adi-boundary-v02.js
+
+      - name: Execute computational boundary verification
+        run: node ciphergrid-adi-boundary-v02.js
+
+      - name: Preserve boundary verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cg-adi-boundary-report-v02
+          path: ciphergrid-adi-boundary-report-v02.json
+          if-no-files-found: warn
+          retention-days: 90
