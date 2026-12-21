@@ -986,6 +986,246 @@ registerTest(
         };
     }
 );
+registerTest(
+    "ADI2-B15",
+    "Extreme computational boundary execution",
+    () => {
+
+        const engine = requireEngine();
+
+        const result = engine.run(
+            createParameters({
+                count: 78,
+                scale: 10,
+                angle: 137.50776405003785,
+                radiusStart: 0.01,
+                radiusEnd: 0.0432,
+                radiusStep: 0.0001
+            })
+        );
+
+        const budget =
+            verifyBudgetAccounting(result);
+
+        assert.equal(result.objects.length, 78);
+
+        assert.equal(result.pairs.length, 3003);
+
+        assert.equal(
+            result.sweep.evaluatedConfigurations,
+            333
+        );
+
+        assert.equal(
+            budget.initialEvaluations,
+            999999
+        );
+
+        assert.equal(
+            budget.totalEvaluations,
+            999999
+        );
+
+        assert.equal(
+            budget.remainingBudget,
+            1
+        );
+
+        assert.equal(
+            result.thresholdCoverage.totalThresholdPairs,
+            0
+        );
+
+        assert.equal(
+            result.sweep.totalTransitions,
+            0
+        );
+
+        for (const configuration of
+            result.sweep.configurations) {
+
+            assert.equal(
+                configuration.relationshipCounts.Separation,
+                3003
+            );
+
+            assert.equal(
+                Object.values(
+                    configuration.relationshipCounts
+                ).reduce((a, b) => a + b, 0),
+                3003
+            );
+        }
+
+        return {
+            ...budget,
+
+            objects: 78,
+
+            uniquePairs: 3003,
+
+            configurations: 333,
+
+            budgetUtilizationPercent:
+                budget.totalEvaluations /
+                budget.maximumBudget * 100,
+
+            extremeBoundaryVerified: true
+        };
+    }
+);
+
+
+registerTest(
+    "ADI2-B16",
+    "Extreme budget-driven investigation deferral",
+    () => {
+
+        const engine = requireEngine();
+
+        const result = engine.run(
+            createParameters({
+                count: 78,
+                scale: 0.5,
+                angle: 180,
+                radiusStart: 0.1,
+                radiusEnd: 0.432,
+                radiusStep: 0.001
+            })
+        );
+
+        const budget =
+            verifyBudgetAccounting(result);
+
+        const coverage =
+            result.thresholdCoverage;
+
+        const followUp =
+            result.followUp;
+
+        const status =
+            result.intelligence.investigationStatus;
+
+        assert.equal(result.pairs.length, 3003);
+
+        assert.equal(
+            result.sweep.evaluatedConfigurations,
+            333
+        );
+
+        assert.equal(
+            budget.initialEvaluations,
+            999999
+        );
+
+        assert.equal(
+            budget.totalEvaluations,
+            999999
+        );
+
+        assert.equal(
+            budget.remainingBudget,
+            1
+        );
+
+        assert.ok(
+            coverage.totalThresholdPairs > 0
+        );
+
+        assert.equal(
+            coverage.thresholds.length,
+            coverage.totalThresholdPairs
+        );
+
+        assert.equal(
+            coverage.sampledThresholdPairs +
+            coverage.betweenSampleThresholdPairs +
+            coverage.beyondLastSampleThresholdPairs,
+            coverage.totalThresholdPairs
+        );
+
+        assert.ok(
+            followUp.queuedInvestigations > 0
+        );
+
+        assert.equal(
+            followUp.attemptedInvestigations,
+            0
+        );
+
+        assert.equal(
+            followUp.completedInvestigations,
+            0
+        );
+
+        assert.equal(
+            followUp.deferredInvestigations,
+            followUp.queuedInvestigations
+        );
+
+        assert.equal(
+            followUp.deferred.length,
+            followUp.queuedInvestigations
+        );
+
+        for (const item of followUp.deferred) {
+
+            assert.equal(
+                item.investigationStatus,
+                "BUDGET_LIMIT_REACHED"
+            );
+        }
+
+        assert.equal(
+            followUp.queueExhausted,
+            false
+        );
+
+        assert.equal(
+            status.investigationStatus,
+            "FURTHER_INVESTIGATION_REQUIRED"
+        );
+
+        assert.equal(
+            status.unresolvedCount,
+            followUp.queuedInvestigations
+        );
+
+        assert.equal(
+            result.independentVerification,
+            false
+        );
+
+        return {
+            ...budget,
+
+            analyticalThresholds:
+                coverage.totalThresholdPairs,
+
+            queuedInvestigations:
+                followUp.queuedInvestigations,
+
+            attemptedInvestigations:
+                followUp.attemptedInvestigations,
+
+            deferredInvestigations:
+                followUp.deferredInvestigations,
+
+            unresolvedInvestigations:
+                status.unresolvedCount,
+
+            deferralReason:
+                "BUDGET_LIMIT_REACHED",
+
+            investigationStatus:
+                status.investigationStatus,
+
+            incompleteWorkPreserved: true,
+
+            extremeBoundaryVerified: true
+        };
+    }
+);
 
 // END OF BLOCK 05
 /*
@@ -999,7 +1239,7 @@ function executeBoundaryTests() {
 
     assert.equal(
         tests.length,
-        14,
+        16,
         "Incomplete boundary test registry."
     );
 
@@ -1108,7 +1348,19 @@ function createBoundaryReport() {
         item.status === "PASS"
 ),
 
-        exactMaximumBudgetTested: false,
+        extremeBoundaryTested: results.some(
+    item =>
+        item.id === "ADI2-B15" &&
+        item.status === "PASS"
+),
+
+budgetDrivenDeferralVerified: results.some(
+    item =>
+        item.id === "ADI2-B16" &&
+        item.status === "PASS"
+),
+
+exactMaximumBudgetTested: false,
 
         independentMathematicalVerification: false,
 
@@ -1122,7 +1374,9 @@ function createBoundaryReport() {
 
         verificationBoundaries: [
             "Tests execute the existing JavaScript engine.",
-            "Near-limit workload is 995000 evaluations.",
+            "Near-limit workload targets 995000 evaluations.",
+"Extreme workload targets 999999 evaluations.",
+"Budget-driven deferral is tested with one evaluation remaining.",
             "Exact budget exhaustion remains untested.",
             "Failed tests require investigation.",
             "Node.js performance differs from mobile browsers.",
