@@ -148,7 +148,7 @@ const CGADI = (() => {
       count,
       scale,
       angle,
-      rotation = 0,
+      rotation = 0, 
       growth = 1
     } = parameters;
 
