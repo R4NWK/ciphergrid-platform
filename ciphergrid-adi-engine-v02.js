@@ -1188,7 +1188,6 @@ const CGADI = (() => {
         ].radius
     };
   }
-
   function analyzeThresholdCoverage(
     thresholds,
     configurations,
@@ -1210,28 +1209,66 @@ const CGADI = (() => {
 
       const radius = threshold.radius;
 
+      let low = 0;
+      let high = configurations.length;
+
+      // Binary search for the insertion point.
+
+      while (low < high) {
+
+        const middle =
+          Math.floor((low + high) / 2);
+
+        if (
+          configurations[middle].radius < radius
+        ) {
+
+          low = middle + 1;
+
+        } else {
+
+          high = middle;
+        }
+      }
+
+      // Only adjacent samples can be nearest
+      // to the analytical threshold.
+
+      const candidates = [];
+
+      if (low < configurations.length) {
+
+        candidates.push(
+          configurations[low].radius
+        );
+      }
+
+      if (low > 0) {
+
+        candidates.push(
+          configurations[low - 1].radius
+        );
+      }
+
       let observed = false;
 
-      for (const configuration
-           of configurations) {
+      for (const candidate of candidates) {
 
-        if (budget.getRemaining() < 1) {
-
-          throw new Error(
-            "Threshold coverage budget exhausted."
+        const difference =
+          Math.abs(
+            threshold.distance - 2 * candidate
           );
-        }
 
-        budget.consume();
-
-        const relationship =
-          classifyRelationship(
+        const allowedTolerance =
+          tolerance(
             threshold.distance,
-            configuration.radius,
-            configuration.radius
+            candidate,
+            candidate
           );
 
-        if (relationship === "External Tangency") {
+        if (
+          difference <= allowedTolerance
+        ) {
 
           observed = true;
           break;
@@ -1286,6 +1323,7 @@ const CGADI = (() => {
         beyondLastSample
     };
   }
+  
 
   function executeInvestigation(input) {
 
