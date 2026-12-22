@@ -812,4 +812,305 @@ function validateInvestigationCoverage(cases) {
 // ============================================================
 // END BLOCK 04
 // ============================================================
+// ============================================================
+// BLOCK 05
+// Evidence Packaging, JSON Export and Execution Controller
+// ============================================================
+
+function createEvidencePackage(
+    engine,
+    cases,
+    validation,
+    startedAt,
+    elapsedMs
+) {
+
+    return {
+
+        platform: "CipherGrid",
+
+        module: MODULE,
+
+        protocol: PROTOCOL,
+
+        engine: "JAVASCRIPT",
+
+        engineVersion: VERSION,
+
+        evidenceType:
+            "ADAPTIVE_REFINEMENT_EXECUTION",
+
+        startedAt: startedAt,
+
+        completedAt: utcTimestamp(),
+
+        provenance:
+            createExecutionProvenance(),
+
+        engineInformation:
+            engine.getEngineInfo(),
+
+        summary: {
+
+            totalCases: cases.length,
+
+            completedCases: cases.filter(
+
+                item =>
+                    item.executionStatus === "COMPLETED"
+
+            ).length,
+
+            totalPairs: cases.reduce(
+
+                (total, item) =>
+                    total + item.summary.pairCount,
+
+                0
+
+            ),
+
+            totalTransitions: cases.reduce(
+
+                (total, item) =>
+                    total + item.summary.totalTransitions,
+
+                0
+
+            ),
+
+            totalRefinementFindings:
+                validation.totalRefinementFindings,
+
+            depthLimitedFindings:
+                validation.depthLimitedFindings,
+
+            resolutionReachedFindings:
+                validation.resolutionReachedFindings,
+
+            executionMs: elapsedMs,
+
+            evidenceStatus: "CAPTURED"
+
+        },
+
+        validation: validation,
+
+        scientificVerification: {
+
+            status: "UNVERIFIED",
+
+            independentVerification: false,
+
+            symbolicVerification: false,
+
+            formalProof: false,
+
+            physicalValidation: false,
+
+            noveltyEstablished: false
+
+        },
+
+        scientificBoundaries: [
+
+            "Evidence originates from actual JavaScript execution.",
+
+            "Structural validation is not independent verification.",
+
+            "Depth-limited intervals remain unresolved.",
+
+            "Computational limits apply per investigation.",
+
+            "Independent Python comparison is required.",
+
+            "Physical behavior has not been validated.",
+
+            "Scientific novelty has not been established."
+
+        ],
+
+        cases: cases
+
+    };
+}
+
+
+function saveEvidencePackage(evidence) {
+
+    const serialized = JSON.stringify(
+        evidence,
+        null,
+        2
+    );
+
+    fs.writeFileSync(
+
+        EVIDENCE_FILE,
+
+        serialized + "\n",
+
+        "utf8"
+
+    );
+
+    const bytes = fs.statSync(
+        EVIDENCE_FILE
+    ).size;
+
+    const hash = calculateFileHash(
+        EVIDENCE_FILE
+    );
+
+    return {
+
+        filename:
+            path.basename(EVIDENCE_FILE),
+
+        bytes: bytes,
+
+        sha256: hash
+
+    };
+}
+
+
+function runEvidenceExporter() {
+
+    const startedAt = utcTimestamp();
+
+    const started = process.hrtime.bigint();
+
+    console.log("=".repeat(64));
+
+    console.log(
+        "CIPHERGRID ADAPTIVE REFINEMENT EVIDENCE"
+    );
+
+    console.log(`Module: ${MODULE}`);
+
+    console.log(`Version: ${VERSION}`);
+
+    console.log(`Protocol: ${PROTOCOL}`);
+
+    console.log(`Node: ${process.version}`);
+
+    console.log("=".repeat(64));
+
+    const engine = loadEngine();
+
+    const cases =
+        executeAllInvestigationCases(engine);
+
+    const validation =
+        validateInvestigationCoverage(cases);
+
+    const elapsedMs = Number(
+
+        process.hrtime.bigint() - started
+
+    ) / 1000000;
+
+    const evidence = createEvidencePackage(
+
+        engine,
+
+        cases,
+
+        validation,
+
+        startedAt,
+
+        elapsedMs
+
+    );
+
+    const saved = saveEvidencePackage(
+        evidence
+    );
+
+    console.log("=".repeat(64));
+
+    console.log(
+        `Completed cases: ${cases.length}`
+    );
+
+    console.log(
+        `Total pairs: ${evidence.summary.totalPairs}`
+    );
+
+    console.log(
+        `Total transitions: ${evidence.summary.totalTransitions}`
+    );
+
+    console.log(
+        `Refinement findings: ${validation.totalRefinementFindings}`
+    );
+
+    console.log(
+        `Depth-limited findings: ${validation.depthLimitedFindings}`
+    );
+
+    console.log(
+        `Resolution-reached findings: ${validation.resolutionReachedFindings}`
+    );
+
+    console.log(
+        `Structural validation: ${validation.structuralValidation}`
+    );
+
+    console.log(
+        `Execution: ${elapsedMs.toFixed(3)} ms`
+    );
+
+    console.log(
+        `Evidence saved: ${saved.filename}`
+    );
+
+    console.log(
+        `Evidence size: ${saved.bytes} bytes`
+    );
+
+    console.log(
+        `Evidence SHA-256: ${saved.sha256}`
+    );
+
+    console.log(
+        "Independent scientific verification: PENDING"
+    );
+
+    console.log("=".repeat(64));
+
+    return evidence;
+}
+
+
+if (require.main === module) {
+
+    try {
+
+        runEvidenceExporter();
+
+    } catch (error) {
+
+        console.error(
+
+            "Evidence exporter failed:",
+
+            error.stack || error.message
+
+        );
+
+        process.exitCode = 1;
+
+    }
+}
+
+// ============================================================
+// END BLOCK 05
+// END CIPHERGRID ADAPTIVE REFINEMENT EVIDENCE EXPORTER
+// ============================================================
+
+
+
 
