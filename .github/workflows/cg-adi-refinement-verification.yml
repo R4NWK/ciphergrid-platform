@@ -1,0 +1,51 @@
+name: CG-ADI Independent Refinement Verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  refinement-verification:
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate JavaScript syntax
+        run: node --check ciphergrid-adi-refinement-evidence-v02.js
+
+      - name: Validate Python syntax
+        run: python -m py_compile ciphergrid-adi-refinement-v02.py
+
+      - name: Generate JavaScript scientific evidence
+        run: node ciphergrid-adi-refinement-evidence-v02.js
+
+      - name: Execute independent Python verification
+        run: python ciphergrid-adi-refinement-v02.py
+
+      - name: Preserve scientific verification artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cg-adi-refinement-verification-v02
+          path: |
+            ciphergrid-adi-refinement-evidence-v02.json
+            ciphergrid-adi-refinement-report-v02.json
+          retention-days: 90
+          if-no-files-found: warn
