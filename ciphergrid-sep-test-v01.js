@@ -1085,4 +1085,475 @@ function testRegistryTamperDetection(environment) {
 // ============================================================
 // END BLOCK 04
 // ============================================================
+// ============================================================
+// BLOCK 05
+// Transaction Protection and Archive Recovery Tests
+// ============================================================
+
+function testRegistrationLockProtection(environment) {
+
+    const source = createSyntheticEvidence(environment);
+
+    const lockDirectory = path.join(
+
+        environment.archiveRoot,
+
+        ".registration-lock"
+
+    );
+
+    fs.mkdirSync(lockDirectory, {
+
+        recursive: true,
+
+        mode: 0o700
+
+    });
+
+    const lock = environment.engine.inspectRegistrationLock();
+
+    assert.equal(lock.locked, true);
+
+    assert.equal(lock.status, "INCOMPLETE_LOCK");
+
+    assert.throws(() => {
+
+        environment.engine.registerEvidence(
+
+            source.filename,
+
+            createSyntheticMetadata()
+
+        );
+
+    }, /archive lock exists/i);
+
+    const recovery =
+        environment.engine.inspectRecovery();
+
+    assert.equal(
+
+        recovery.recoveryStatus,
+
+        "BLOCKED_BY_LOCK"
+
+    );
+
+    assert.ok(fs.existsSync(lockDirectory));
+
+    return {
+
+        registrationBlocked: true,
+
+        recoveryInspectionBlocked: true,
+
+        existingLockPreserved: true
+
+    };
+
+}
+
+
+function testExistingRecordProtection(environment) {
+
+    const source = createSyntheticEvidence(environment);
+
+    const metadata = createSyntheticMetadata();
+
+    const registered = environment.engine.registerEvidence(
+
+        source.filename,
+
+        metadata
+
+    );
+
+    const filename = path.join(
+
+        environment.archiveRoot,
+
+        "registry",
+
+        `${registered.evidenceId}.json`
+
+    );
+
+    const originalRecord = fs.readFileSync(filename);
+
+    const originalHash = calculateSHA256(originalRecord);
+
+    const duplicate = environment.engine.registerEvidence(
+
+        source.filename,
+
+        metadata
+
+    );
+
+    assert.equal(
+
+        duplicate.status,
+
+        "DUPLICATE_DETECTED"
+
+    );
+
+    const currentRecord = fs.readFileSync(filename);
+
+    assert.deepEqual(originalRecord, currentRecord);
+
+    assert.equal(
+
+        calculateSHA256(currentRecord),
+
+        originalHash
+
+    );
+
+    assert.equal(
+
+        environment.engine.getRegistrySummary()
+            .totalRegisteredEvidence,
+
+        1
+
+    );
+
+    return {
+
+        existingRecordPreserved: true,
+
+        recordFingerprintUnchanged: true,
+
+        duplicateRegistrationPrevented: true
+
+    };
+
+}
+
+
+function testOrphanedArchiveDetection(environment) {
+
+    const source = createSyntheticEvidence(environment);
+
+    const registered = environment.engine.registerEvidence(
+
+        source.filename,
+
+        createSyntheticMetadata()
+
+    );
+
+    const registryFilename = path.join(
+
+        environment.archiveRoot,
+
+        "registry",
+
+        `${registered.evidenceId}.json`
+
+    );
+
+    fs.unlinkSync(registryFilename);
+
+    const recovery =
+        environment.engine.inspectRecovery();
+
+    assert.equal(
+
+        recovery.recoveryStatus,
+
+        "REVIEW_REQUIRED"
+
+    );
+
+    assert.ok(
+
+        recovery.orphanedArchives.includes(
+
+            registered.evidenceId
+
+        )
+
+    );
+
+    assert.equal(recovery.automaticRecovery, false);
+
+    assert.equal(recovery.evidenceDeleted, false);
+
+    assert.ok(
+
+        fs.existsSync(
+
+            path.join(
+
+                environment.archiveRoot,
+
+                registered.evidenceId,
+
+                "original-evidence"
+
+            )
+
+        )
+
+    );
+
+    return {
+
+        orphanDetected: true,
+
+        automaticRecovery: false,
+
+        originalEvidenceRetained: true
+
+    };
+
+}
+
+
+function testOrphanedEvidenceRecovery(environment) {
+
+    const source = createSyntheticEvidence(environment);
+
+    const registered = environment.engine.registerEvidence(
+
+        source.filename,
+
+        createSyntheticMetadata()
+
+    );
+
+    const registryFilename = path.join(
+
+        environment.archiveRoot,
+
+        "registry",
+
+        `${registered.evidenceId}.json`
+
+    );
+
+    fs.unlinkSync(registryFilename);
+
+    const recovered = environment.engine.recoverEvidence(
+
+        registered.evidenceId
+
+    );
+
+    assert.equal(
+
+        recovered.recoveryStatus,
+
+        "RECOVERED"
+
+    );
+
+    assert.equal(recovered.integrityVerified, true);
+
+    assert.equal(
+
+        recovered.authenticityIndependentlyEstablished,
+
+        false
+
+    );
+
+    assert.equal(
+
+        recovered.audit.auditStatus,
+
+        "PASS"
+
+    );
+
+    assert.equal(
+
+        recovered.registryRecord.evidenceSHA256,
+
+        source.sha256
+
+    );
+
+    const audit = environment.engine.auditArchive();
+
+    assert.equal(audit.overallStatus, "PASS");
+
+    assert.equal(audit.totalRegisteredEvidence, 1);
+
+    return {
+
+        recoveryStatus: recovered.recoveryStatus,
+
+        originalIdentifierPreserved: true,
+
+        evidenceIntegrityVerified: true,
+
+        archiveAuditStatus: audit.overallStatus
+
+    };
+
+}
+
+
+function testDuplicateRecoveryRejection(environment) {
+
+    const source = createSyntheticEvidence(environment);
+
+    const metadata = createSyntheticMetadata();
+
+    const registered = environment.engine.registerEvidence(
+
+        source.filename,
+
+        metadata
+
+    );
+
+    const originalDirectory = path.join(
+
+        environment.archiveRoot,
+
+        registered.evidenceId
+
+    );
+
+    const duplicateId =
+        `CG-SEP-${crypto.randomUUID()}`;
+
+    const duplicateDirectory = path.join(
+
+        environment.archiveRoot,
+
+        duplicateId
+
+    );
+
+    fs.cpSync(
+
+        originalDirectory,
+
+        duplicateDirectory,
+
+        {
+
+            recursive: true,
+
+            force: false,
+
+            errorOnExist: true
+
+        }
+
+    );
+
+    const manifestFilename = path.join(
+
+        duplicateDirectory,
+
+        "manifest.json"
+
+    );
+
+    const manifest = JSON.parse(
+
+        fs.readFileSync(manifestFilename, "utf8")
+
+    );
+
+    manifest.evidenceId = duplicateId;
+
+    manifest.preservation.archivePath =
+        `${duplicateId}/original-evidence`;
+
+    fs.writeFileSync(
+
+        manifestFilename,
+
+        JSON.stringify(manifest, null, 2) + "\n"
+
+    );
+
+    assert.throws(() => {
+
+        environment.engine.recoverEvidence(duplicateId);
+
+    }, /duplicate evidence already registered/i);
+
+    assert.equal(
+
+        environment.engine.getRegistrySummary()
+            .totalRegisteredEvidence,
+
+        1
+
+    );
+
+    assert.ok(fs.existsSync(duplicateDirectory));
+
+    return {
+
+        duplicateRecoveryBlocked: true,
+
+        originalRegistrationPreserved: true,
+
+        orphanRetainedForManualReview: true
+
+    };
+
+}
+
+
+function testCleanRecoveryInspection(environment) {
+
+    const source = createSyntheticEvidence(environment);
+
+    environment.engine.registerEvidence(
+
+        source.filename,
+
+        createSyntheticMetadata()
+
+    );
+
+    const recovery =
+        environment.engine.inspectRecovery();
+
+    assert.equal(
+
+        recovery.recoveryStatus,
+
+        "NO_RECOVERY_REQUIRED"
+
+    );
+
+    assert.equal(recovery.orphanedArchives.length, 0);
+
+    assert.equal(recovery.unexpectedEntries.length, 0);
+
+    assert.equal(recovery.failedAudits.length, 0);
+
+    const lock =
+        environment.engine.inspectRegistrationLock();
+
+    assert.equal(lock.locked, false);
+
+    return {
+
+        recoveryInspectionPassed: true,
+
+        falseLockWarningPrevented: true,
+
+        inspectionLockReleased: true
+
+    };
+
+}
+
+// ============================================================
+// END BLOCK 05
+// ============================================================
+
+
 
