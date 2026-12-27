@@ -344,3 +344,335 @@ function recordTest(testId, name, operation) {
 // ============================================================
 // END BLOCK 02
 // ============================================================
+// ============================================================
+// BLOCK 03
+// Core Evidence Preservation Tests
+// ============================================================
+
+function testEngineInitialization(environment) {
+
+    const info = environment.engine.getEngineInfo();
+
+    assert.equal(info.version, "0.1.0");
+
+    assert.equal(info.module, "CG-SEP-01");
+
+    assert.equal(
+        info.architecture,
+        "LOCAL_FILESYSTEM_ARCHIVE"
+    );
+
+    assert.equal(
+        info.security.automaticPublicDisclosure,
+        false
+    );
+
+    assert.equal(
+        info.security.automaticScientificPromotion,
+        false
+    );
+
+    assert.equal(
+        info.independentlyVerified,
+        false
+    );
+
+    return {
+
+        engineVersion: info.version,
+
+        architecture: info.architecture,
+
+        supportedOperations:
+            info.supportedOperations.length,
+
+        initializationVerified: true
+
+    };
+
+}
+
+
+function testEvidenceRegistration(environment) {
+
+    const source = createSyntheticEvidence(environment);
+
+    const result = environment.engine.registerEvidence(
+
+        source.filename,
+
+        createSyntheticMetadata()
+
+    );
+
+    assert.equal(result.status, "REGISTERED");
+
+    assert.equal(result.registered, true);
+
+    assert.equal(result.integrityVerified, true);
+
+    assert.equal(result.audit.auditStatus, "PASS");
+
+    assert.equal(
+        result.registryRecord.evidenceSHA256,
+        source.sha256
+    );
+
+    assert.equal(
+        result.registryRecord.originalSizeBytes,
+        source.bytes
+    );
+
+    return {
+
+        evidenceId: result.evidenceId,
+
+        registrationStatus: result.status,
+
+        sha256: source.sha256,
+
+        bytes: source.bytes
+
+    };
+
+}
+
+
+function testOriginalEvidencePreservation(environment) {
+
+    const source = createSyntheticEvidence(environment);
+
+    const result = environment.engine.registerEvidence(
+
+        source.filename,
+
+        createSyntheticMetadata()
+
+    );
+
+    const archivedFilename = path.join(
+
+        environment.archiveRoot,
+
+        result.evidenceId,
+
+        "original-evidence"
+
+    );
+
+    const original = fs.readFileSync(source.filename);
+
+    const archived = fs.readFileSync(archivedFilename);
+
+    assert.deepEqual(original, archived);
+
+    assert.equal(
+
+        calculateSHA256(archived),
+
+        source.sha256
+
+    );
+
+    assert.equal(
+
+        result.manifest.preservation
+            .originalEvidencePreserved,
+
+        true
+
+    );
+
+    return {
+
+        originalPreserved: true,
+
+        byteForByteMatch: true,
+
+        sha256Match: true,
+
+        preservedBytes: archived.length
+
+    };
+
+}
+
+
+function testEvidenceRetrieval(environment) {
+
+    const source = createSyntheticEvidence(environment);
+
+    const registered = environment.engine.registerEvidence(
+
+        source.filename,
+
+        createSyntheticMetadata()
+
+    );
+
+    const retrieved = environment.engine.retrieveEvidence(
+
+        registered.evidenceId
+
+    );
+
+    assert.equal(
+
+        retrieved.retrievalStatus,
+
+        "INTEGRITY_VERIFIED"
+
+    );
+
+    assert.deepEqual(
+
+        retrieved.evidence,
+
+        Buffer.from(source.content, "utf8")
+
+    );
+
+    assert.equal(
+
+        calculateSHA256(retrieved.evidence),
+
+        source.sha256
+
+    );
+
+    return {
+
+        retrievalStatus: retrieved.retrievalStatus,
+
+        contentVerified: true,
+
+        fingerprintVerified: true
+
+    };
+
+}
+
+
+function testDuplicatePrevention(environment) {
+
+    const source = createSyntheticEvidence(environment);
+
+    const metadata = createSyntheticMetadata();
+
+    const first = environment.engine.registerEvidence(
+
+        source.filename,
+
+        metadata
+
+    );
+
+    const second = environment.engine.registerEvidence(
+
+        source.filename,
+
+        metadata
+
+    );
+
+    assert.equal(first.registered, true);
+
+    assert.equal(second.registered, false);
+
+    assert.equal(second.status, "DUPLICATE_DETECTED");
+
+    assert.equal(second.existingRecords.length, 1);
+
+    assert.equal(
+
+        second.existingRecords[0].evidenceId,
+
+        first.evidenceId
+
+    );
+
+    const summary =
+        environment.engine.getRegistrySummary();
+
+    assert.equal(summary.totalRegisteredEvidence, 1);
+
+    return {
+
+        duplicatePrevented: true,
+
+        totalRegisteredEvidence:
+            summary.totalRegisteredEvidence,
+
+        originalEvidenceId: first.evidenceId
+
+    };
+
+}
+
+
+function testScientificStatusPreservation(environment) {
+
+    const source = createSyntheticEvidence(environment);
+
+    const result = environment.engine.registerEvidence(
+
+        source.filename,
+
+        createSyntheticMetadata()
+
+    );
+
+    const verification =
+        result.manifest.scientificVerification;
+
+    assert.equal(verification.status, "UNVERIFIED");
+
+    assert.equal(
+        verification.statusOrigin,
+        "SOURCE_DECLARED"
+    );
+
+    assert.equal(
+        verification.automaticPromotion,
+        false
+    );
+
+    assert.equal(
+        verification.independentlyValidatedBySEP,
+        false
+    );
+
+    assert.equal(
+
+        result.manifest.confidentiality.classification,
+
+        "PRIVATE"
+
+    );
+
+    assert.equal(
+
+        result.manifest.confidentiality
+            .publicDisclosureAuthorized,
+
+        false
+
+    );
+
+    return {
+
+        scientificStatus: verification.status,
+
+        automaticPromotion: false,
+
+        confidentialityClassification: "PRIVATE",
+
+        publicDisclosureAuthorized: false
+
+    };
+
+}
+
+// ============================================================
+// END BLOCK 03
+// ============================================================
