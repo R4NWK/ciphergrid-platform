@@ -654,41 +654,57 @@ function verifyArchivedFile(
 }
 
 
-function writeExclusiveJSON(
-    filename,
-    content
-) {
+function writeExclusiveJSON(filename, content) {
 
-    const serialized = JSON.stringify(
+    const serialized =
+        JSON.stringify(content, null, 2) + "\n";
 
-        content,
+    const temporaryFilename =
+        `${filename}.${crypto.randomUUID()}.tmp`;
 
-        null,
+    let descriptor;
+    let temporaryCreated = false;
 
-        2
+    try {
 
-    );
+        descriptor = fs.openSync(
+            temporaryFilename,
+            "wx",
+            0o600
+        );
 
-    fs.writeFileSync(
+        temporaryCreated = true;
 
-        filename,
+        fs.writeFileSync(
+            descriptor,
+            serialized,
+            "utf8"
+        );
 
-        serialized + "\n",
+        fs.fsyncSync(descriptor);
 
-        {
+        fs.closeSync(descriptor);
 
-            encoding: "utf8",
+        descriptor = undefined;
 
-            flag: "wx",
+        fs.linkSync(
+            temporaryFilename,
+            filename
+        );
 
-            mode: 0o600
+    } finally {
 
+        if (descriptor !== undefined) {
+            fs.closeSync(descriptor);
         }
 
-    );
+        if (temporaryCreated) {
+            fs.unlinkSync(temporaryFilename);
+        }
+
+    }
 
 }
-
 
 function preserveEvidence(
     filename,
