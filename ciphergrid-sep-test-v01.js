@@ -676,3 +676,413 @@ function testScientificStatusPreservation(environment) {
 // ============================================================
 // END BLOCK 03
 // ============================================================
+// ============================================================
+// BLOCK 04
+// Integrity and Invalid Input Tests
+// ============================================================
+
+function testInvalidMetadataRejection(environment) {
+
+    const source = createSyntheticEvidence(environment);
+
+    const invalidCases = [
+
+        { sourceModule: "" },
+
+        { sourceVersion: "" },
+
+        { protocol: "INVALID_PROTOCOL" },
+
+        { evidenceType: "INVALID_TYPE" },
+
+        { verificationStatus: "INVALID_STATUS" },
+
+        { verificationScope: "" },
+
+        { scientificLimitations: [] },
+
+        { provenance: null }
+
+    ];
+
+    for (const overrides of invalidCases) {
+
+        assert.throws(() => {
+
+            environment.engine.registerEvidence(
+
+                source.filename,
+
+                createSyntheticMetadata(overrides)
+
+            );
+
+        });
+
+    }
+
+    const summary =
+        environment.engine.getRegistrySummary();
+
+    assert.equal(summary.totalRegisteredEvidence, 0);
+
+    return {
+
+        invalidCasesTested: invalidCases.length,
+
+        rejectedCases: invalidCases.length,
+
+        unauthorizedRegistrations: 0
+
+    };
+
+}
+
+
+function testInvalidProvenanceRejection(environment) {
+
+    const source = createSyntheticEvidence(environment);
+
+    const invalidCases = [
+
+        { engine: "" },
+
+        { engineVersion: "" },
+
+        { runtime: "" },
+
+        { gitCommit: "invalid-commit" },
+
+        { engineSHA256: "invalid-hash" },
+
+        { generatedAt: "invalid-timestamp" }
+
+    ];
+
+    for (const overrides of invalidCases) {
+
+        const metadata = createSyntheticMetadata();
+
+        metadata.provenance = {
+
+            ...metadata.provenance,
+
+            ...overrides
+
+        };
+
+        assert.throws(() => {
+
+            environment.engine.registerEvidence(
+
+                source.filename,
+
+                metadata
+
+            );
+
+        });
+
+    }
+
+    assert.equal(
+
+        environment.engine.getRegistrySummary()
+            .totalRegisteredEvidence,
+
+        0
+
+    );
+
+    return {
+
+        invalidProvenanceCases: invalidCases.length,
+
+        rejectedCases: invalidCases.length
+
+    };
+
+}
+
+
+function testInvalidEvidenceSource(environment) {
+
+    const missingFilename = path.join(
+
+        environment.root,
+
+        "missing-evidence.json"
+
+    );
+
+    const emptyFilename = path.join(
+
+        environment.root,
+
+        "empty-evidence.json"
+
+    );
+
+    fs.writeFileSync(emptyFilename, "", {
+
+        flag: "wx"
+
+    });
+
+    const invalidSources = [
+
+        missingFilename,
+
+        emptyFilename,
+
+        environment.root
+
+    ];
+
+    for (const filename of invalidSources) {
+
+        assert.throws(() => {
+
+            environment.engine.registerEvidence(
+
+                filename,
+
+                createSyntheticMetadata()
+
+            );
+
+        });
+
+    }
+
+    assert.equal(
+
+        environment.engine.getRegistrySummary()
+            .totalRegisteredEvidence,
+
+        0
+
+    );
+
+    return {
+
+        missingFileRejected: true,
+
+        emptyFileRejected: true,
+
+        directoryRejected: true
+
+    };
+
+}
+
+
+function testCorruptedEvidenceDetection(environment) {
+
+    const source = createSyntheticEvidence(environment);
+
+    const registered = environment.engine.registerEvidence(
+
+        source.filename,
+
+        createSyntheticMetadata()
+
+    );
+
+    const filename = path.join(
+
+        environment.archiveRoot,
+
+        registered.evidenceId,
+
+        "original-evidence"
+
+    );
+
+    const corrupted = fs.readFileSync(filename);
+
+    corrupted[0] ^= 1;
+
+    fs.writeFileSync(filename, corrupted);
+
+    assert.equal(corrupted.length, source.bytes);
+
+    assert.throws(() => {
+
+        environment.engine.verifyEvidence(
+
+            registered.evidenceId
+
+        );
+
+    }, /integrity failure/i);
+
+    assert.throws(() => {
+
+        environment.engine.retrieveEvidence(
+
+            registered.evidenceId
+
+        );
+
+    }, /integrity failure/i);
+
+    const audit = environment.engine.auditArchive();
+
+    assert.equal(audit.overallStatus, "FAIL");
+
+    assert.equal(audit.failed, 1);
+
+    return {
+
+        sameSizeCorruptionDetected: true,
+
+        verificationBlocked: true,
+
+        retrievalBlocked: true,
+
+        archiveAuditStatus: audit.overallStatus
+
+    };
+
+}
+
+
+function testManifestTamperDetection(environment) {
+
+    const source = createSyntheticEvidence(environment);
+
+    const registered = environment.engine.registerEvidence(
+
+        source.filename,
+
+        createSyntheticMetadata()
+
+    );
+
+    const filename = path.join(
+
+        environment.archiveRoot,
+
+        registered.evidenceId,
+
+        "manifest.json"
+
+    );
+
+    const manifest = JSON.parse(
+
+        fs.readFileSync(filename, "utf8")
+
+    );
+
+    manifest.scientificVerification.status =
+        "FORMALLY_VERIFIED";
+
+    fs.writeFileSync(
+
+        filename,
+
+        JSON.stringify(manifest, null, 2) + "\n"
+
+    );
+
+    assert.throws(() => {
+
+        environment.engine.verifyEvidence(
+
+            registered.evidenceId
+
+        );
+
+    }, /manifest integrity failure/i);
+
+    const audit = environment.engine.auditArchive();
+
+    assert.equal(audit.overallStatus, "FAIL");
+
+    assert.equal(audit.failed, 1);
+
+    return {
+
+        manifestTamperingDetected: true,
+
+        unauthorizedPromotionDetected: true,
+
+        archiveAuditStatus: audit.overallStatus
+
+    };
+
+}
+
+
+function testRegistryTamperDetection(environment) {
+
+    const source = createSyntheticEvidence(environment);
+
+    const registered = environment.engine.registerEvidence(
+
+        source.filename,
+
+        createSyntheticMetadata()
+
+    );
+
+    const filename = path.join(
+
+        environment.archiveRoot,
+
+        "registry",
+
+        `${registered.evidenceId}.json`
+
+    );
+
+    const record = JSON.parse(
+
+        fs.readFileSync(filename, "utf8")
+
+    );
+
+    record.verificationStatus = "FORMALLY_VERIFIED";
+
+    fs.writeFileSync(
+
+        filename,
+
+        JSON.stringify(record, null, 2) + "\n"
+
+    );
+
+    assert.throws(() => {
+
+        environment.engine.verifyEvidence(
+
+            registered.evidenceId
+
+        );
+
+    }, /registry and manifest metadata mismatch/i);
+
+    const audit = environment.engine.auditArchive();
+
+    assert.equal(audit.overallStatus, "FAIL");
+
+    assert.equal(audit.failed, 1);
+
+    return {
+
+        registryTamperingDetected: true,
+
+        metadataMismatchDetected: true,
+
+        archiveAuditStatus: audit.overallStatus
+
+    };
+
+}
+
+// ============================================================
+// END BLOCK 04
+// ============================================================
+
