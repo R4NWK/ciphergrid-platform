@@ -1,0 +1,28 @@
+# CipherGrid Scientific Evidence Protection
+
+/scientific-evidence/
+/scientific-evidence-test/
+/scientific-evidence-backup/
+/scientific-evidence-private/
+
+# Scientific Verification Evidence
+
+ciphergrid-adi-refinement-evidence-v02.json
+ciphergrid-adi-refinement-report-v02.json
+ciphergrid-adi-boundary-report-v02.json
+ciphergrid-adi-verification-report-v02.json
+
+# Confidential Environment Configuration
+
+.env
+.env.*
+!.env.example
+
+# Python Generated Files
+
+__pycache__/
+*.pyc
+
+# Node.js Dependencies
+
+node_modules/
