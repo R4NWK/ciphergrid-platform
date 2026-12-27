@@ -949,6 +949,66 @@ function validateRegistryRecord(record) {
     validateEvidenceId(
         record.evidenceId
     );
+    requireNonEmptyString(
+        record.sourceModule,
+        "registry.sourceModule"
+    );
+
+    requireNonEmptyString(
+        record.sourceVersion,
+        "registry.sourceVersion"
+    );
+
+    requireCondition(
+        SUPPORTED_PROTOCOLS.includes(record.protocol),
+        "Invalid registry protocol."
+    );
+
+    requireCondition(
+        EVIDENCE_TYPES.includes(record.evidenceType),
+        "Invalid registry evidence type."
+    );
+
+    requireCondition(
+        VERIFICATION_STATUSES.includes(
+            record.verificationStatus
+        ),
+        "Invalid registry verification status."
+    );
+
+    requireCondition(
+        Number.isSafeInteger(record.originalSizeBytes) &&
+        record.originalSizeBytes > 0,
+        "Invalid registry evidence size."
+    );
+
+    requireNonEmptyString(
+        record.originalFilename,
+        "registry.originalFilename"
+    );
+
+    requireCondition(
+        path.basename(record.originalFilename) ===
+        record.originalFilename &&
+        !/[\\/]/.test(record.originalFilename),
+        "Invalid registry filename."
+    );
+
+    requireCondition(
+        typeof record.gitCommit === "string" &&
+        /^[a-f0-9]{40}$/i.test(record.gitCommit),
+        "Invalid registry commit fingerprint."
+    );
+
+    requireCondition(
+        record.statusOrigin === "SOURCE_DECLARED",
+        "Invalid scientific status origin."
+    );
+
+    requireNonEmptyString(
+        record.registeredAt,
+        "registry.registeredAt"
+    );
 
     validateSHA256(
 
@@ -2416,6 +2476,37 @@ function recoverOrphanedEvidence(evidenceId) {
             manifest.integrity.sha256,
 
             manifest.originalSizeBytes
+
+        );
+        const duplicates = findDuplicateEvidence(
+
+            manifest.integrity.sha256,
+
+            {
+                sourceModule: manifest.sourceModule,
+
+                sourceVersion: manifest.sourceVersion,
+
+                protocol: manifest.protocol,
+
+                evidenceType: manifest.evidenceType,
+
+                provenance: manifest.provenance
+            }
+
+        );
+
+        for (const duplicate of duplicates) {
+
+            auditEvidence(duplicate.evidenceId);
+
+        }
+
+        requireCondition(
+
+            duplicates.length === 0,
+
+            "Recovery blocked: duplicate evidence already registered."
 
         );
 
