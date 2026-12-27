@@ -1554,6 +1554,799 @@ function testCleanRecoveryInspection(environment) {
 // ============================================================
 // END BLOCK 05
 // ============================================================
+// ============================================================
+// BLOCK 06
+// Filesystem Protection and Security Boundary Tests
+// ============================================================
+
+function testSymbolicLinkRejection(environment) {
+
+    const source = createSyntheticEvidence(environment);
+
+    const linkFilename = path.join(
+
+        environment.root,
+
+        "linked-evidence.json"
+
+    );
+
+    fs.symlinkSync(
+
+        source.filename,
+
+        linkFilename,
+
+        "file"
+
+    );
+
+    assert.throws(() => {
+
+        environment.engine.registerEvidence(
+
+            linkFilename,
+
+            createSyntheticMetadata()
+
+        );
+
+    }, /regular file/i);
+
+    assert.equal(
+
+        environment.engine.getRegistrySummary()
+            .totalRegisteredEvidence,
+
+        0
+
+    );
+
+    return {
+
+        symbolicLinkRejected: true,
+
+        unauthorizedRegistrations: 0
+
+    };
+
+}
+
+
+function testInvalidIdentifierRejection(environment) {
+
+    const invalidIdentifiers = [
+
+        "../outside-archive",
+
+        "../../registry",
+
+        "/absolute-path",
+
+        "invalid-evidence-id",
+
+        ""
+
+    ];
+
+    for (const identifier of invalidIdentifiers) {
+
+        assert.throws(() => {
+
+            environment.engine.retrieveEvidence(
+
+                identifier
+
+            );
+
+        }, /invalid scientific evidence identifier/i);
+
+        assert.throws(() => {
+
+            environment.engine.recoverEvidence(
+
+                identifier
+
+            );
+
+        }, /invalid scientific evidence identifier/i);
+
+    }
+
+    return {
+
+        invalidIdentifiersTested:
+            invalidIdentifiers.length,
+
+        unsafeRetrievalRejected: true,
+
+        unsafeRecoveryRejected: true
+
+    };
+
+}
+
+
+function testMalformedRegistryRejection(environment) {
+
+    const source = createSyntheticEvidence(environment);
+
+    const registered = environment.engine.registerEvidence(
+
+        source.filename,
+
+        createSyntheticMetadata()
+
+    );
+
+    const filename = path.join(
+
+        environment.archiveRoot,
+
+        "registry",
+
+        `${registered.evidenceId}.json`
+
+    );
+
+    const original = fs.readFileSync(filename, "utf8");
+
+    const invalidCases = [
+
+        { sourceModule: "" },
+
+        { sourceVersion: "" },
+
+        { protocol: "INVALID_PROTOCOL" },
+
+        { evidenceType: "INVALID_TYPE" },
+
+        { originalSizeBytes: -1 },
+
+        { originalFilename: "../unsafe.json" },
+
+        { gitCommit: "invalid-commit" },
+
+        { statusOrigin: "UNAUTHORIZED" },
+
+        { publicDisclosureAuthorized: true },
+
+        { registeredAt: "invalid-timestamp" }
+
+    ];
+
+    for (const overrides of invalidCases) {
+
+        const record = {
+
+            ...JSON.parse(original),
+
+            ...overrides
+
+        };
+
+        fs.writeFileSync(
+
+            filename,
+
+            JSON.stringify(record, null, 2) + "\n"
+
+        );
+
+        assert.throws(() => {
+
+            environment.engine.listEvidence();
+
+        });
+
+    }
+
+    fs.writeFileSync(filename, original);
+
+    const audit = environment.engine.auditArchive();
+
+    assert.equal(audit.overallStatus, "PASS");
+
+    return {
+
+        invalidRegistryCases:
+            invalidCases.length,
+
+        rejectedCases:
+            invalidCases.length,
+
+        originalRegistryRestored: true,
+
+        restoredArchiveStatus:
+            audit.overallStatus
+
+    };
+
+}
+
+
+function testMissingArchivedEvidence(environment) {
+
+    const source = createSyntheticEvidence(environment);
+
+    const registered = environment.engine.registerEvidence(
+
+        source.filename,
+
+        createSyntheticMetadata()
+
+    );
+
+    const filename = path.join(
+
+        environment.archiveRoot,
+
+        registered.evidenceId,
+
+        "original-evidence"
+
+    );
+
+    fs.unlinkSync(filename);
+
+    assert.throws(() => {
+
+        environment.engine.retrieveEvidence(
+
+            registered.evidenceId
+
+        );
+
+    }, /evidence source file not found/i);
+
+    const audit = environment.engine.auditArchive();
+
+    assert.equal(audit.overallStatus, "FAIL");
+
+    assert.equal(audit.failed, 1);
+
+    return {
+
+        missingEvidenceDetected: true,
+
+        retrievalBlocked: true,
+
+        archiveAuditStatus: audit.overallStatus
+
+    };
+
+}
+
+
+function testUnexpectedArchiveEntryDetection(environment) {
+
+    const source = createSyntheticEvidence(environment);
+
+    environment.engine.registerEvidence(
+
+        source.filename,
+
+        createSyntheticMetadata()
+
+    );
+
+    const filename = path.join(
+
+        environment.archiveRoot,
+
+        "unexpected-entry.txt"
+
+    );
+
+    fs.writeFileSync(
+
+        filename,
+
+        "Synthetic unexpected archive entry.",
+
+        { flag: "wx" }
+
+    );
+
+    const audit = environment.engine.auditArchive();
+
+    assert.equal(audit.overallStatus, "FAIL");
+
+    assert.ok(
+
+        audit.unexpectedEntries.includes(
+
+            "unexpected-entry.txt"
+
+        )
+
+    );
+
+    const recovery =
+        environment.engine.inspectRecovery();
+
+    assert.equal(
+
+        recovery.recoveryStatus,
+
+        "REVIEW_REQUIRED"
+
+    );
+
+    assert.ok(fs.existsSync(filename));
+
+    return {
+
+        unexpectedEntryDetected: true,
+
+        manualReviewRequired: true,
+
+        unexpectedEntryPreserved: true
+
+    };
+
+}
+
+
+function testSecurityBoundaryDeclarations(environment) {
+
+    const info = environment.engine.getEngineInfo();
+
+    const security = info.security;
+
+    assert.equal(
+
+        security.automaticScientificPromotion,
+
+        false
+
+    );
+
+    assert.equal(
+
+        security.automaticPublicDisclosure,
+
+        false
+
+    );
+
+    assert.equal(
+
+        security.independentAuthenticityVerification,
+
+        false
+
+    );
+
+    assert.equal(
+
+        security.subscriberAccessControl,
+
+        false
+
+    );
+
+    assert.equal(
+
+        security.immutableStorage,
+
+        false
+
+    );
+
+    assert.equal(
+
+        security.permanentStorageGuaranteed,
+
+        false
+
+    );
+
+    const boundaries =
+        environment.engine.getScientificBoundaries();
+
+    assert.ok(Array.isArray(boundaries));
+
+    assert.ok(Object.isFrozen(boundaries));
+
+    assert.ok(boundaries.length >= 12);
+
+    return {
+
+        securityLimitationsDeclared: true,
+
+        scientificBoundaries:
+            boundaries.length,
+
+        independentAuthenticityEstablished: false,
+
+        permanentStorageGuaranteed: false,
+
+        subscriberAccessControlEstablished: false
+
+    };
+
+}
+
+// ============================================================
+// END BLOCK 06
+// ============================================================// ============================================================
+// BLOCK 07
+// Verification Execution and Scientific Reporting
+// ============================================================
+
+const VERIFICATION_TESTS = [
+
+    ["T01", "Engine initialization",
+        testEngineInitialization],
+
+    ["T02", "Evidence registration",
+        testEvidenceRegistration],
+
+    ["T03", "Original evidence preservation",
+        testOriginalEvidencePreservation],
+
+    ["T04", "Evidence retrieval",
+        testEvidenceRetrieval],
+
+    ["T05", "Duplicate prevention",
+        testDuplicatePrevention],
+
+    ["T06", "Scientific status preservation",
+        testScientificStatusPreservation],
+
+    ["T07", "Invalid metadata rejection",
+        testInvalidMetadataRejection],
+
+    ["T08", "Invalid provenance rejection",
+        testInvalidProvenanceRejection],
+
+    ["T09", "Invalid evidence source rejection",
+        testInvalidEvidenceSource],
+
+    ["T10", "Corrupted evidence detection",
+        testCorruptedEvidenceDetection],
+
+    ["T11", "Manifest tamper detection",
+        testManifestTamperDetection],
+
+    ["T12", "Registry tamper detection",
+        testRegistryTamperDetection],
+
+    ["T13", "Registration lock protection",
+        testRegistrationLockProtection],
+
+    ["T14", "Existing record protection",
+        testExistingRecordProtection],
+
+    ["T15", "Orphaned archive detection",
+        testOrphanedArchiveDetection],
+
+    ["T16", "Orphaned evidence recovery",
+        testOrphanedEvidenceRecovery],
+
+    ["T17", "Duplicate recovery rejection",
+        testDuplicateRecoveryRejection],
+
+    ["T18", "Clean recovery inspection",
+        testCleanRecoveryInspection],
+
+    ["T19", "Symbolic link rejection",
+        testSymbolicLinkRejection],
+
+    ["T20", "Invalid identifier rejection",
+        testInvalidIdentifierRejection],
+
+    ["T21", "Malformed registry rejection",
+        testMalformedRegistryRejection],
+
+    ["T22", "Missing archived evidence detection",
+        testMissingArchivedEvidence],
+
+    ["T23", "Unexpected archive entry detection",
+        testUnexpectedArchiveEntryDetection],
+
+    ["T24", "Security boundary declarations",
+        testSecurityBoundaryDeclarations]
+
+];
+
+
+function createVerificationReport(
+    startedAt,
+    executionMs
+) {
+
+    const passed = TEST_RESULTS.filter(
+
+        result => result.status === "PASS"
+
+    ).length;
+
+    const failed = TEST_RESULTS.filter(
+
+        result => result.status === "FAIL"
+
+    ).length;
+
+    const successful =
+
+        TEST_RESULTS.length ===
+            VERIFICATION_TESTS.length &&
+
+        failed === 0 &&
+
+        passed === VERIFICATION_TESTS.length;
+
+    return {
+
+        platform: "CipherGrid",
+
+        module: MODULE,
+
+        version: VERSION,
+
+        targetModule: "CG-SEP-01",
+
+        targetVersion: "0.1.0",
+
+        verificationType:
+            "ISOLATED_FUNCTIONAL_VERIFICATION",
+
+        startedAt: startedAt,
+
+        completedAt: utcTimestamp(),
+
+        provenance: {
+
+            runtime: "NODE_JS",
+
+            nodeVersion: process.version,
+
+            operatingSystem: os.platform(),
+
+            architecture: os.arch(),
+
+            gitCommit:
+                process.env.GITHUB_SHA || null,
+
+            workflowRunId:
+                process.env.GITHUB_RUN_ID || null,
+
+            engineSHA256: calculateSHA256(
+
+                fs.readFileSync(ENGINE_FILE)
+
+            ),
+
+            verifierSHA256: calculateSHA256(
+
+                fs.readFileSync(__filename)
+
+            )
+
+        },
+
+        summary: {
+
+            totalTests: VERIFICATION_TESTS.length,
+
+            executedTests: TEST_RESULTS.length,
+
+            passed: passed,
+
+            failed: failed,
+
+            executionMs: executionMs,
+
+            overallStatus:
+                successful ? "PASS" : "FAIL"
+
+        },
+
+        verification: {
+
+            functionalVerification:
+                successful ? "PASS" : "FAIL",
+
+            syntheticEvidenceOnly: true,
+
+            productionArchiveTested: false,
+
+            independentExternalAudit: false,
+
+            fullSecurityVerification: false,
+
+            crashDurabilityVerified: false,
+
+            permanentStorageVerified: false,
+
+            subscriberAccessControlVerified: false,
+
+            independentAuthenticityEstablished: false
+
+        },
+
+        limitations: [
+
+            "Tests use isolated synthetic evidence.",
+
+            "Functional verification is limited to executed cases.",
+
+            "Full concurrent-process safety is not established.",
+
+            "System-crash durability is not established.",
+
+            "Coordinated evidence and registry tampering is not excluded.",
+
+            "Permanent storage is not established.",
+
+            "Subscriber access controls are not verified.",
+
+            "Scientific authenticity is not independently established.",
+
+            "Git ignore and deployment protection require separate verification."
+
+        ],
+
+        tests: TEST_RESULTS
+
+    };
+
+}
+
+
+function saveVerificationReport(report) {
+
+    const filename = path.join(
+
+        __dirname,
+
+        "ciphergrid-sep-verification-report-v01.json"
+
+    );
+
+    const content =
+        JSON.stringify(report, null, 2) + "\n";
+
+    fs.writeFileSync(filename, content, {
+
+        encoding: "utf8",
+
+        flag: "wx",
+
+        mode: 0o600
+
+    });
+
+    return {
+
+        filename: path.basename(filename),
+
+        bytes: Buffer.byteLength(content),
+
+        sha256: calculateSHA256(content)
+
+    };
+
+}
+
+
+function runVerification() {
+
+    const startedAt = utcTimestamp();
+
+    const started = process.hrtime.bigint();
+
+    console.log("========================================");
+
+    console.log("CIPHERGRID CG-SEP VERIFICATION");
+
+    console.log(`Version: ${VERSION}`);
+
+    console.log(`Runtime: ${process.version}`);
+
+    console.log("Synthetic evidence only.");
+
+    console.log("========================================");
+
+    for (const test of VERIFICATION_TESTS) {
+
+        recordTest(
+
+            test[0],
+
+            test[1],
+
+            test[2]
+
+        );
+
+    }
+
+    const executionMs = Number(
+
+        process.hrtime.bigint() - started
+
+    ) / 1e6;
+
+    const report = createVerificationReport(
+
+        startedAt,
+
+        executionMs
+
+    );
+
+    const saved = saveVerificationReport(report);
+
+    console.log("========================================");
+
+    console.log(`Total tests: ${report.summary.totalTests}`);
+
+    console.log(`Passed: ${report.summary.passed}`);
+
+    console.log(`Failed: ${report.summary.failed}`);
+
+    console.log(
+
+        `Execution: ${executionMs.toFixed(3)} ms`
+
+    );
+
+    console.log(
+
+        `Overall status: ${report.summary.overallStatus}`
+
+    );
+
+    console.log(`Report: ${saved.filename}`);
+
+    console.log(`Report bytes: ${saved.bytes}`);
+
+    console.log(`Report SHA-256: ${saved.sha256}`);
+
+    console.log("========================================");
+
+    process.exitCode =
+
+        report.summary.overallStatus === "PASS"
+
+            ? 0
+
+            : 1;
+
+}
+
+
+if (require.main === module) {
+
+    try {
+
+        runVerification();
+
+    } catch (error) {
+
+        console.error(
+
+            "Verification execution failed:",
+
+            error.message
+
+        );
+
+        process.exitCode = 1;
+
+    }
+
+}
+
+// ============================================================
+// END BLOCK 07
+// END CG-SEP-TEST-01 v0.1.0
+// ============================================================
+
+
 
 
 
