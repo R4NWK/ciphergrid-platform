@@ -2262,59 +2262,59 @@ function inspectRegistrationLock() {
 
 function inspectArchiveRecovery() {
 
-    const lock =
-        inspectRegistrationLock();
+    const lock = inspectRegistrationLock();
 
     if (lock.locked) {
 
         return {
-
             recoveryStatus: "BLOCKED_BY_LOCK",
-
             lock: lock,
-
             automaticRecovery: false,
-
             manualReviewRequired: true
-
         };
 
     }
 
-    const audit =
-        auditEntireArchive();
+    return withRegistrationLock(() => {
 
-    return {
+        const audit = auditEntireArchive();
 
-        recoveryStatus:
+        const unexpectedEntries =
+            audit.unexpectedEntries.filter(
+                entry => entry !== ".registration-lock"
+            );
 
-            audit.overallStatus === "FAIL"
+        const reviewRequired =
+            audit.failed > 0 ||
+            audit.orphanedArchives.length > 0 ||
+            unexpectedEntries.length > 0;
 
+        return {
+
+            recoveryStatus: reviewRequired
                 ? "REVIEW_REQUIRED"
-
                 : "NO_RECOVERY_REQUIRED",
 
-        orphanedArchives:
-            audit.orphanedArchives,
+            orphanedArchives:
+                audit.orphanedArchives,
 
-        unexpectedEntries:
-            audit.unexpectedEntries,
+            unexpectedEntries:
+                unexpectedEntries,
 
-        failedAudits:
-            audit.results.filter(
+            failedAudits:
+                audit.results.filter(
+                    result => result.auditStatus === "FAIL"
+                ),
 
-                result =>
-                    result.auditStatus === "FAIL"
+            automaticRecovery: false,
 
-            ),
+            evidenceDeleted: false,
 
-        automaticRecovery: false,
+            inspectedAt: utcTimestamp()
 
-        evidenceDeleted: false,
+        };
 
-        inspectedAt: utcTimestamp()
-
-    };
+    });
 
 }
 
