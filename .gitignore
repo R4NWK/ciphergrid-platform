@@ -26,3 +26,6 @@ __pycache__/
 # Node.js Dependencies
 
 node_modules/
+# CG-SEP Scientific Evidence Verification
+
+/ciphergrid-sep-verification-report-v01.json
