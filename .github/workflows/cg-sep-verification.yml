@@ -1,0 +1,53 @@
+name: CG-SEP Scientific Evidence Verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-preservation:
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+
+      - name: Checkout CipherGrid repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verify Git ignore protection
+        run: |
+          git check-ignore scientific-evidence/test.json
+          git check-ignore ciphergrid-sep-verification-report-v01.json
+
+          if [ -n "$(git ls-files -- scientific-evidence/ scientific-evidence-test/ scientific-evidence-backup/ scientific-evidence-private/ ciphergrid-sep-verification-report-v01.json ciphergrid-adi-refinement-evidence-v02.json ciphergrid-adi-refinement-report-v02.json ciphergrid-adi-boundary-report-v02.json ciphergrid-adi-verification-report-v02.json)" ]; then
+            echo "Protected evidence is already tracked."
+            exit 1
+          fi
+
+      - name: Validate preservation engine syntax
+        run: node --check ciphergrid-sep-v01.js
+
+      - name: Validate verification laboratory syntax
+        run: node --check ciphergrid-sep-test-v01.js
+
+      - name: Execute isolated preservation verification
+        run: node ciphergrid-sep-test-v01.js
+
+      - name: Preserve synthetic verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cg-sep-verification-report-v01
+          path: ciphergrid-sep-verification-report-v01.json
+          retention-days: 90
+          if-no-files-found: warn
